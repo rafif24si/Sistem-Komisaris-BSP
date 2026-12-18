@@ -1,8 +1,8 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import StatusBadge from '@/Components/StatusBadge';
 import ActionButtons from '@/Components/Common/ActionButtons';
 import { formatDate } from '@/Utils/dateHelper';
-import { CheckSquare, CheckCircle2, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { CheckSquare, ArrowDownLeft, ArrowUpRight, Copy, Paperclip, CheckCircle2 } from 'lucide-react';
 
 export default function ExternalTableRow({
     letter,
@@ -10,10 +10,9 @@ export default function ExternalTableRow({
     canEdit,
     canDelete,
     canApprove,
-    canFollowUp,
+    canReadDisposition = false,
     onDetail,
     onApproval,
-    onFollowUp,
     onEdit,
     onDelete,
 }) {
@@ -21,6 +20,9 @@ export default function ExternalTableRow({
     const isLockedOutgoing = letter.direction === 'outgoing' && letter.approval_status === 'approved' && authUser?.role !== 'super_admin';
     const allowEdit = (canEdit ?? canManage) && !isLockedOutgoing;
     const allowDelete = (canDelete ?? canManage) && !isLockedOutgoing;
+
+    const attachmentCount = Array.isArray(letter.attachments) ? letter.attachments.length : (letter.file_path ? 1 : 0);
+    const hasDisposition = Array.isArray(letter.dispositions) && letter.dispositions.length > 0;
 
     return (
         <tr className="hover:bg-slate-50/80 transition-colors">
@@ -42,17 +44,6 @@ export default function ExternalTableRow({
                         >
                             <CheckSquare className="h-3.5 w-3.5 me-1" />
                             Approval
-                        </button>
-                    )}
-                    {canFollowUp && (
-                        <button
-                            type="button"
-                            onClick={() => onFollowUp(letter)}
-                            className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 rounded-md border border-emerald-200 hover:bg-emerald-100 transition-colors shadow-2xs whitespace-nowrap"
-                            title="Perbarui Status Follow-Up"
-                        >
-                            <CheckCircle2 className="h-3.5 w-3.5 me-1 text-emerald-600" />
-                            Tindak Lanjut
                         </button>
                     )}
                 </ActionButtons>
@@ -79,29 +70,79 @@ export default function ExternalTableRow({
             </td>
             <td className="px-6 py-4">
                 <div className="font-semibold text-gray-900 text-xs line-clamp-2 max-w-sm">{letter.subject}</div>
-                {letter.recipient_department && (
-                    <div className="text-[11px] text-emerald-800 font-medium mt-0.5">
-                        Dept: {letter.recipient_department.code}
-                    </div>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    {(letter.letter_type?.code || letter.letter_type_code) && (
+                        <span className="text-[10px] font-mono text-gray-500 uppercase bg-gray-100 px-1.5 py-0.5 rounded">
+                            {letter.letter_type?.code || letter.letter_type_code}
+                        </span>
+                    )}
+                    {letter.direction === 'cc' && letter.recipient_department && (
+                        <span className="text-[11px] text-emerald-800 font-medium">
+                            Tujuan: {letter.recipient_department.code}
+                        </span>
+                    )}
+                    {attachmentCount > 0 && (
+                        <span className="inline-flex items-center text-[10px] text-slate-500">
+                            <Paperclip className="h-3 w-3 me-0.5" />{attachmentCount}
+                        </span>
+                    )}
+                </div>
             </td>
             <td className="px-6 py-4 text-xs whitespace-nowrap">
-                <div><span className="text-gray-400">Dari:</span> <span className="font-medium text-gray-800">{letter.sender}</span></div>
-                <div className="mt-0.5"><span className="text-gray-400">Kepada:</span> <span className="font-medium text-gray-800">{letter.recipient}</span></div>
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap">
-                <StatusBadge status={letter.followup_status} type="followup_status" />
-                {letter.followup_due_date && (
-                    <div className="text-[10px] text-gray-400 mt-0.5">
-                        Tenggat: {formatDate(letter.followup_due_date)}
-                    </div>
+                {letter.direction === 'incoming' ? (
+                    <>
+                        <div><span className="text-gray-400">Instansi:</span> <span className="font-medium text-gray-800">{letter.sender}</span></div>
+                        {letter.sender_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600"><span className="text-gray-400">PIC Pengirim:</span> <span className="font-medium">{letter.sender_pic}</span></div>
+                        )}
+                    </>
+                ) : letter.direction === 'outgoing' ? (
+                    <>
+                        {letter.recipient_institution && (
+                            <div><span className="text-gray-400">Instansi:</span> <span className="font-medium text-gray-800">{letter.recipient_institution}</span></div>
+                        )}
+                        <div className={letter.recipient_institution ? 'mt-0.5' : ''}>
+                            <span className="text-gray-400">Tujuan:</span> <span className="font-medium text-gray-800">{letter.recipient}</span>
+                        </div>
+                        {letter.recipient_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600"><span className="text-gray-400">PIC Penerima:</span> <span className="font-medium">{letter.recipient_pic}</span></div>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <div><span className="text-gray-400">Instansi:</span> <span className="font-medium text-gray-800">{letter.sender}</span></div>
+                        {letter.sender_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600"><span className="text-gray-400">PIC:</span> <span className="font-medium">{letter.sender_pic}</span></div>
+                        )}
+                        <div className="mt-0.5 text-[11px] text-gray-600">
+                            <span className="text-gray-400">Tujuan Asli:</span>{' '}
+                            <span className="font-medium text-gray-800">
+                                {letter.recipient_department ? `${letter.recipient_department.code}` : ''}{letter.recipient ? ` — ${letter.recipient}` : ''}
+                            </span>
+                        </div>
+                    </>
                 )}
             </td>
-            <td className="px-6 py-4 text-xs text-gray-600 max-w-xs">
-                {letter.followup_notes ? (
-                    <span className="line-clamp-2" title={letter.followup_notes}>{letter.followup_notes}</span>
+            <td className="px-6 py-4 whitespace-nowrap text-xs">
+                {hasDisposition ? (
+                    canReadDisposition ? (
+                        <Link
+                            href={route('dispositions.index')}
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
+                        >
+                            <CheckCircle2 className="h-3 w-3 me-1" />
+                            Sudah Didisposisi
+                        </Link>
+                    ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <CheckCircle2 className="h-3 w-3 me-1" />
+                            Sudah Didisposisi
+                        </span>
+                    )
                 ) : (
-                    <span className="text-gray-400 italic">Belum ada catatan</span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                        Belum Didisposisi
+                    </span>
                 )}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">

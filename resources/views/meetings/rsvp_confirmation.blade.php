@@ -188,7 +188,7 @@
                 <img src="{{ asset('images/logo.png') }}" alt="Logo PT Bumi Siak Pusako" class="header-logo">
             @endif
             <h1>KOMISARIS PT BUMI SIAK PUSAKO</h1>
-            <p>Sistem Integrasi Komisaris &bull; Konfirmasi Kehadiran (RSVP)</p>
+            <p>SIAK (Sistem Informasi Administrasi Komisaris) &bull; Konfirmasi Kehadiran (RSVP)</p>
         </div>
         <div class="body">
             @if($attendance->status === 'attending')

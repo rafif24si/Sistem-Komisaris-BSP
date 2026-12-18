@@ -55,7 +55,7 @@ export default function Index({ meetings, allUsers = [], employees = [], meeting
         { key: 'agenda', label: 'Agenda & Jenis Rapat' },
         { key: 'datetime', label: 'Tanggal & Waktu' },
         { key: 'location', label: 'Lokasi & Undangan' },
-        { key: 'confidentiality', label: 'Kerahasiaan' },
+        { key: 'confidentiality', label: 'Sifat Rapat' },
         { key: 'status', label: 'Status' },
     ];
 
@@ -64,8 +64,8 @@ export default function Index({ meetings, allUsers = [], employees = [], meeting
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Jadwal Rapat &amp; E-Notulen</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Pengelolaan agenda rapat Komisaris &amp; Komite Audit, RSVP kehadiran, dan notulen digital</p>
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Manajemen Rapat</h2>
+                        <p className="text-xs text-gray-500 mt-0.5">Penjadwalan rapat Komisaris &amp; Komite Audit, pengiriman undangan email, dan konfirmasi kehadiran RSVP</p>
                     </div>
                     {allowCreate && (
                         <button
@@ -79,7 +79,7 @@ export default function Index({ meetings, allUsers = [], employees = [], meeting
                 </div>
             }
         >
-            <Head title="Jadwal Rapat & E-Notulen - Komisaris PT BSP" />
+            <Head title="Manajemen Rapat - SIAK PT BSP" />
 
             <FilterBar
                 search={search}

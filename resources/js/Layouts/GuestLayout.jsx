@@ -23,7 +23,7 @@ export default function GuestLayout({ children, title, subtitle, logo = '/images
                         </div>
                     )}
                     <h1 className="mt-4 text-2xl font-bold tracking-tight text-gray-900">
-                        {title || 'Sistem Integrasi Komisaris'}
+                        {title || 'SIAK (Sistem Informasi Administrasi Komisaris)'}
                     </h1>
                     <p className="mt-1 text-sm font-semibold tracking-wide text-emerald-800">
                         PT BUMI SIAK PUSAKO

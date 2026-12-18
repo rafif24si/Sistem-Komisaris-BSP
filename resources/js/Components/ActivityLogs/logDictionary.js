@@ -8,8 +8,14 @@ export const FIELD_LABELS = {
     letter_date: 'Tanggal Surat',
     letter_number: 'Nomor Surat Resmi',
     agenda_number: 'Nomor Agenda Surat',
-    letter_type_code: 'Kode / Jenis Surat',
-    confidentiality: 'Klasifikasi Kerahasiaan',
+    letter_type_id: 'Jenis Surat',
+    letter_type_code: 'Kode Jenis Surat',
+    sender_department_id: 'Departemen Asal Surat',
+    sender_pic: 'PIC Pengirim',
+    recipient_institution: 'Instansi Tujuan',
+    recipient_pic: 'PIC Penerima',
+    classification_id: 'Klasifikasi Kerahasiaan',
+    confidentiality: 'Sifat / Kerahasiaan',
     followup_status: 'Status Tindak Lanjut',
     followup_due_date: 'Batas Waktu Tindak Lanjut',
     followup_notes: 'Catatan Tindak Lanjut',
@@ -26,7 +32,7 @@ export const FIELD_LABELS = {
     platform: 'Platform Rapat Online',
     room_id: 'Ruang Rapat',
     meeting_room_id: 'Ruang Rapat',
-    meeting_date_start: 'Tanggal Mulai Rapat',
+    meeting_date_start: 'Tanggal Rapat',
     meeting_date_end: 'Tanggal Selesai Rapat',
     start_time: 'Waktu Mulai',
     end_time: 'Waktu Selesai',
@@ -44,6 +50,8 @@ export const FIELD_LABELS = {
     // Dokumen Master SOP
     document_number: 'Nomor Dokumen',
     document_type_id: 'Tipe Dokumen Master',
+    document_status_id: 'Status Kelayakan Dokumen (Master)',
+    control_status: 'Status Kelayakan Dokumen',
     category: 'Kategori Dokumen',
     version: 'Versi Dokumen',
     effective_date: 'Tanggal Berlaku',
@@ -61,8 +69,8 @@ export const FIELD_LABELS = {
 
     // Disposisi
     instruction: 'Instruksi Arahan Disposisi',
-    urgency: 'Tingkat Urgensi',
-    notes: 'Catatan Arahan',
+    urgency: 'Sifat Perintah',
+    notes: 'Catatan Tambahan',
     due_date: 'Batas Waktu Penyelesaian',
     status: 'Status Penyelesaian',
     completion_notes: 'Laporan Hasil Tindak Lanjut',
@@ -72,8 +80,9 @@ export const FIELD_LABELS = {
     target_value: 'Nilai Target',
     realization_value: 'Nilai Realisasi',
     actual_value: 'Nilai Realisasi',
-    unit: 'Satuan Ukuran',
-    polarity: 'Polarisasi Target',
+    unit: 'Satuan Ukur',
+    kpi_unit_id: 'Satuan Ukur (Master)',
+    polarity: 'Polaritas Otomatis',
     kpi_period_id: 'Periode Tahun KPI',
     category_id: 'Kategori KPI',
 
@@ -123,9 +132,14 @@ export const VALUE_LABELS = {
     auditee: 'PIC Departemen',
     department_only: 'Terisolasi per Departemen (PIC Unit Kerja)',
 
-    // Polarisasi KPI
-    maximize: 'Maksimal (Semakin tinggi semakin baik)',
-    minimize: 'Minimal (Semakin rendah semakin baik)',
+    // Polaritas KPI & Sifat
+    positive: 'Positif (Memenuhi Target)',
+    negative: 'Negatif (Di Bawah Target)',
+    Umum: 'Umum',
+    Terbatas: 'Terbatas',
+    TERKENDALI: 'Masih Layak Digunakan',
+    TIDAK_TERKENDALI: 'Tidak Terkendali',
+    KADALUARSA: 'Kadaluarsa',
 
     // Jenis Surat
     ST: 'Surat Tugas (ST)',

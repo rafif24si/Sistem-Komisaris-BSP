@@ -24,6 +24,10 @@ class DatabaseSeeder extends Seeder
             MeetingPlatformSeeder::class,
             KpiPeriodSeeder::class,
             DocumentTypeSeeder::class,
+            LetterTypeSeeder::class,
+            KpiUnitSeeder::class,
+            DocumentClassificationSeeder::class,
+            DocumentStatusSeeder::class,
             EmployeeSeeder::class,
         ]);
 
@@ -34,7 +38,7 @@ class DatabaseSeeder extends Seeder
         // 2. Buat 4 Akun Default untuk Keperluan Testing
         $defaultUsers = [
             [
-                'name' => 'Super Administrator Komisaris',
+                'name' => 'Super Admin',
                 'email' => 'superadmin@bsp.com',
                 'role' => 'super_admin',
                 'password' => Hash::make('password'),

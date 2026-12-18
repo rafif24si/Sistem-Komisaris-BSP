@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Disposition extends Model
@@ -22,6 +23,7 @@ class Disposition extends Model
         'due_date',
         'status',
         'completion_notes',
+        'attachment_path',
         'completed_at',
     ];
 
@@ -51,5 +53,10 @@ class Disposition extends Model
     public function recipients(): HasMany
     {
         return $this->hasMany(DispositionRecipient::class);
+    }
+
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(FileAttachment::class, 'attachable')->latest('id');
     }
 }

@@ -1,31 +1,34 @@
-export default function StatusBadge({ status, type = 'status' }) {
+export default function StatusBadge({ status, type = 'status', customLabel = null }) {
     if (!status) return null;
 
     let style = 'bg-slate-100 text-slate-800 border-slate-200';
-    let label = status;
+    let label = customLabel || status;
 
     if (type === 'control_status') {
         const map = {
             TERKENDALI: {
-                label: 'TERKENDALI',
+                label: 'Berlaku',
                 style: 'bg-emerald-100 text-emerald-800 border-emerald-200',
             },
             KADALUARSA: {
-                label: 'KADALUARSA',
+                label: 'Tidak Berlaku',
                 style: 'bg-red-100 text-red-800 border-red-200',
             },
             TIDAK_TERKENDALI: {
-                label: 'TIDAK TERKENDALI',
+                label: 'Tidak Berlaku',
                 style: 'bg-slate-100 text-slate-800 border-slate-200',
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'confidentiality') {
         const map = {
             Biasa: 'bg-blue-100 text-blue-800 border-blue-200',
+            Umum: 'bg-blue-100 text-blue-800 border-blue-200',
             Terbatas: 'bg-amber-100 text-amber-800 border-amber-200',
             Rahasia: 'bg-orange-100 text-orange-800 border-orange-200',
             'Sangat Rahasia': 'bg-rose-100 text-rose-900 border-rose-300 font-bold',
@@ -51,8 +54,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'disposition_status') {
         const map = {
@@ -74,8 +79,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'direction') {
         const map = {
@@ -93,8 +100,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'urgency') {
         const map = {
@@ -120,8 +129,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'meeting_status') {
         const map = {
@@ -151,8 +162,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     } else if (type === 'minutes_source' || type === 'minutes_method') {
         const map = {
@@ -182,8 +195,10 @@ export default function StatusBadge({ status, type = 'status' }) {
             },
         };
         if (map[status]) {
-            label = map[status].label;
+            label = customLabel || map[status].label;
             style = map[status].style;
+        } else {
+            style = 'bg-sky-100 text-sky-800 border-sky-200';
         }
     }
 

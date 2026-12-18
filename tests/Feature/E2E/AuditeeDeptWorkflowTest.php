@@ -295,7 +295,7 @@ class AuditeeDeptWorkflowTest extends TestCase
             'from_user_id' => $manager->id,
             'to_user_id' => $otherUser->id,
             'instruction' => 'Rahasia Internal',
-            'urgency' => 'Rahasia',
+            'urgency' => 'Segera',
             'due_date' => '2026-08-15',
             'status' => 'pending',
         ]);

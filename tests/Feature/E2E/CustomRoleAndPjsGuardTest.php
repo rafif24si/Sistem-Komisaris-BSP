@@ -142,7 +142,7 @@ class CustomRoleAndPjsGuardTest extends TestCase
             'letter_id' => $secretLetter->id,
             'from_user_id' => $admin->id,
             'to_user_id' => $admin->id,
-            'urgency' => 'Rahasia',
+            'urgency' => 'Segera',
             'instruction' => 'Untuk Ditindaklanjuti',
             'notes' => 'Arahan pengawasan rahasia.',
             'due_date' => '2026-12-15',
@@ -186,7 +186,7 @@ class CustomRoleAndPjsGuardTest extends TestCase
             'sender' => 'Sekretariat Komisaris',
             'recipient' => 'Direksi',
             'letter_date' => '2026-12-05',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Rahasia',
             'file' => UploadedFile::fake()->create('konsep.pdf', 100, 'application/pdf'),
         ])->assertRedirect(route('letters.internal'));
 

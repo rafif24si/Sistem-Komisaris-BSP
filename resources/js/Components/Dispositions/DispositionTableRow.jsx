@@ -1,7 +1,7 @@
 import StatusBadge from '@/Components/StatusBadge';
 import ActionButtons from '@/Components/Common/ActionButtons';
 import { formatDate } from '@/Utils/dateHelper';
-import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { CheckCircle2, ArrowDownLeft, ArrowUpRight, Copy, Paperclip } from 'lucide-react';
 
 export default function DispositionTableRow({
     disp,
@@ -36,8 +36,6 @@ export default function DispositionTableRow({
                 <ActionButtons
                     onView={() => onDetail(disp)}
                     viewTitle="Lihat Detail Lengkap"
-                    downloadHref={route('dispositions.pdf', disp.id)}
-                    downloadTitle="Unduh PDF Lembar Disposisi"
                     onEdit={allowEdit ? () => onEdit(disp) : undefined}
                     editTitle="Ubah Disposisi"
                     onDelete={allowDelete ? () => onDelete(disp) : undefined}
@@ -92,7 +90,14 @@ export default function DispositionTableRow({
                 )}
             </td>
             <td className="px-6 py-4">
-                <div className="font-bold text-emerald-900 text-xs">{disp.instruction}</div>
+                <div className="font-bold text-emerald-900 text-xs flex items-center gap-1.5">
+                    <span>{disp.instruction}</span>
+                    {Array.isArray(disp.attachments) && disp.attachments.length > 0 && (
+                        <span className="inline-flex items-center text-[10px] font-semibold text-slate-500">
+                            <Paperclip className="h-3 w-3 me-0.5" />{disp.attachments.length}
+                        </span>
+                    )}
+                </div>
                 <p className="text-xs text-gray-600 mt-1 max-w-xs line-clamp-2">{disp.notes || 'Tanpa catatan tambahan'}</p>
                 {disp.completion_notes && (
                     <div className="mt-1.5 rounded bg-emerald-50 p-1.5 text-[11px] text-emerald-800 border border-emerald-200">
@@ -103,7 +108,7 @@ export default function DispositionTableRow({
             <td className="px-6 py-4 text-xs">
                 <div><span className="text-gray-400">Dari:</span> <span className="font-medium text-gray-800">{disp.sender?.name}</span></div>
                 <div className="mt-1 flex flex-wrap items-center gap-1" title={recipientNames.join(', ')}>
-                    <span className="text-gray-400">Kepada:</span>
+                    <span className="text-gray-400">Kepada Yth.:</span>
                     {recipientNames.length === 0 ? (
                         <span className="text-gray-400">-</span>
                     ) : (

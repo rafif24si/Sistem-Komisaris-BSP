@@ -33,6 +33,16 @@ class EmployeeRequest extends FormRequest
             Rule::unique('employees', 'email')
                 ->ignore($employeeId)
                 ->whereNull('deleted_at'),
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                $normalized = strtolower(trim((string) $value));
+                $isSuperAdminEmail = User::withTrashed()
+                    ->where('role', 'super_admin')
+                    ->whereRaw('LOWER(email) = ?', [$normalized])
+                    ->exists();
+                if ($isSuperAdminEmail) {
+                    $fail('Email akun Super Admin tidak dapat dimasukkan ke Data Master Pegawai.');
+                }
+            },
         ];
 
         // Saat memperbarui pegawai yang tertaut akun pengguna, pastikan email tidak bentrok dengan akun pengguna lain

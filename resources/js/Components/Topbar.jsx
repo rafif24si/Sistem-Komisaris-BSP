@@ -28,10 +28,7 @@ export default function Topbar({ onMenuClick }) {
         auditee: 'PIC Departemen',
     };
 
-    const displayName =
-        user?.role === 'super_admin' && /spi/i.test(user?.name || '')
-            ? 'Super Administrator Komisaris'
-            : user?.name;
+    const displayName = user?.name || 'Super Admin';
 
     const formatRoleFallback = (code) =>
         code
@@ -56,7 +53,7 @@ export default function Topbar({ onMenuClick }) {
 
                 <div className="hidden sm:flex items-center text-xs font-medium text-gray-600 bg-slate-100 px-3 py-1.5 rounded-full border border-gray-200">
                     <Building2 className="w-3.5 h-3.5 me-1.5 text-gray-500" />
-                    <span>Sistem Integrasi Komisaris</span>
+                    <span>SIAK — Sistem Informasi Administrasi Komisaris</span>
                 </div>
             </div>
 

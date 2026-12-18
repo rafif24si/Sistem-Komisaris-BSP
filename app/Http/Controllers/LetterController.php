@@ -6,16 +6,22 @@ use App\Http\Requests\LetterApprovalRequest;
 use App\Http\Requests\LetterRequest;
 use App\Http\Requests\UpdateFollowUpRequest;
 use App\Models\Department;
+use App\Models\DocumentClassification;
 use App\Models\Employee;
 use App\Models\Letter;
+use App\Models\LetterType;
+use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\AttachmentService;
 use App\Services\DocumentNumberService;
 use App\Services\NotificationService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -24,6 +30,48 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LetterController extends Controller
 {
+    /**
+     * Apply department-scoped visibility filter for isolated roles (non-PJS).
+     */
+    private function applyDepartmentScope(Builder $query, User $user): void
+    {
+        if (! $user->isDepartmentScoped() || $user->is_pjs_active) {
+            return;
+        }
+
+        if (! $user->department_id) {
+            $query->whereRaw('1 = 0');
+            return;
+        }
+
+        $deptId = (int) $user->department_id;
+        $query->where(function (Builder $deptQuery) use ($deptId) {
+            $deptQuery->where('recipient_department_id', $deptId)
+                ->orWhere('sender_department_id', $deptId)
+                ->orWhereHas('targetDepartments', fn (Builder $sub) => $sub->where('departments.id', $deptId));
+        })->where(function (Builder $statusQuery) {
+            $statusQuery->whereIn('direction', ['incoming', 'cc'])
+                ->orWhere('approval_status', 'approved');
+        });
+    }
+
+    /**
+     * Check whether a department-scoped user can access a specific letter.
+     */
+    private function isLetterInUserDepartment(Letter $letter, User $user): bool
+    {
+        if (! $user->department_id) {
+            return false;
+        }
+
+        $deptId = (int) $user->department_id;
+        if ((int) $letter->recipient_department_id === $deptId || (int) $letter->sender_department_id === $deptId) {
+            return true;
+        }
+
+        return $letter->targetDepartments()->where('departments.id', $deptId)->exists();
+    }
+
     /**
      * Display Internal Letters page.
      */
@@ -41,67 +89,55 @@ class LetterController extends Controller
         $approvalStatus = $request->input('approval_status');
         $year = $request->input('year');
 
-        $query = Letter::with(['creator', 'recipientDepartment', 'approver'])
-            ->where('scope', 'internal');
+        $query = Letter::with([
+            'creator',
+            'senderDepartment',
+            'recipientDepartment',
+            'targetDepartments',
+            'letterType',
+            'classification',
+            'approver',
+            'attachments',
+            'dispositions:id,letter_id,status',
+        ])->where('scope', 'internal');
 
-        // RBAC Isolation: Department-scoped PIC can ONLY view approved letters (or incoming/cc letters) addressed to their department
-        if ($user->isDepartmentScoped()) {
-            if ($user->department_id) {
-                $query->where('recipient_department_id', $user->department_id)
-                    ->where(function ($q) {
-                        $q->whereIn('direction', ['incoming', 'cc'])
-                          ->orWhere('approval_status', 'approved');
-                    });
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        }
+        $this->applyDepartmentScope($query, $user);
 
         if ($year) {
             $query->whereYear('letter_date', $year);
         }
-
         if ($direction) {
             $query->where('direction', $direction);
         }
-
         if ($approvalStatus) {
             $query->where('approval_status', $approvalStatus);
         }
-
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('subject', 'like', "%{$search}%")
                     ->orWhere('letter_number', 'like', "%{$search}%")
                     ->orWhere('sender', 'like', "%{$search}%")
-                    ->orWhere('recipient', 'like', "%{$search}%");
+                    ->orWhere('sender_pic', 'like', "%{$search}%")
+                    ->orWhere('recipient_institution', 'like', "%{$search}%")
+                    ->orWhere('recipient', 'like', "%{$search}%")
+                    ->orWhere('recipient_pic', 'like', "%{$search}%");
             });
         }
-
         if ($confidentiality) {
             $query->where('confidentiality', $confidentiality);
         }
-
         if ($letterTypeCode) {
             $query->where('letter_type_code', $letterTypeCode);
         }
 
         $letters = $query->orderByDesc('letter_date')->orderByDesc('id')->paginate(10)->withQueryString();
         $departments = Department::orderBy('name')->get(['id', 'code', 'name']);
+        $letterTypes = LetterType::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']);
+        $classifications = DocumentClassification::where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']);
 
         $availableYears = Letter::where('scope', 'internal')
             ->whereNotNull('letter_date')
-            ->when($user->isDepartmentScoped(), function ($q) use ($user) {
-                if ($user->department_id) {
-                    $q->where('recipient_department_id', $user->department_id)
-                        ->where(function ($sub) {
-                            $sub->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            })
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->selectRaw('DISTINCT YEAR(letter_date) as yr')
             ->orderByDesc('yr')
             ->pluck('yr')
@@ -110,22 +146,8 @@ class LetterController extends Controller
             ->values()
             ->toArray();
 
-        $applySuggestionScope = function ($q) use ($user) {
-            if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-                if ($user->department_id) {
-                    $q->where('recipient_department_id', $user->department_id)
-                        ->where(function ($sub) {
-                            $sub->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            }
-        };
-
         $senderSuggestions = Letter::where('scope', 'internal')
-            ->tap($applySuggestionScope)
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->whereNotNull('sender')
             ->where('sender', '!=', '')
             ->pluck('sender')
@@ -140,7 +162,7 @@ class LetterController extends Controller
             ->all();
 
         $recipientSuggestions = Letter::where('scope', 'internal')
-            ->tap($applySuggestionScope)
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->whereNotNull('recipient')
             ->where('recipient', '!=', '')
             ->pluck('recipient')
@@ -148,7 +170,7 @@ class LetterController extends Controller
                 'Direksi PT Bumi Siak Pusako',
                 'General Manager PT BSP',
                 'Kepala Departemen QHSE PT BSP',
-                'Kepala Departemen Finance & Accounting',
+                'Kepala Departemen Finance & ICT',
                 'Kepala Departemen Operations WK CPP',
                 'Kepala Departemen Human Capital Management',
                 'Kepala Departemen Legal & Relations',
@@ -163,6 +185,8 @@ class LetterController extends Controller
         return Inertia::render('Letters/Internal', [
             'letters' => $letters,
             'departments' => $departments,
+            'letterTypes' => $letterTypes,
+            'classifications' => $classifications,
             'employees' => $employees,
             'senderSuggestions' => $senderSuggestions,
             'recipientSuggestions' => $recipientSuggestions,
@@ -195,67 +219,55 @@ class LetterController extends Controller
         $approvalStatus = $request->input('approval_status');
         $year = $request->input('year');
 
-        $query = Letter::with(['creator', 'recipientDepartment', 'approver'])
-            ->where('scope', 'external');
+        $query = Letter::with([
+            'creator',
+            'senderDepartment',
+            'recipientDepartment',
+            'targetDepartments',
+            'letterType',
+            'classification',
+            'approver',
+            'attachments',
+            'dispositions:id,letter_id,status',
+        ])->where('scope', 'external');
 
-        // RBAC Isolation: Department-scoped PIC can ONLY view approved letters (or incoming/cc letters) addressed to their department
-        if ($user->isDepartmentScoped()) {
-            if ($user->department_id) {
-                $query->where('recipient_department_id', $user->department_id)
-                    ->where(function ($q) {
-                        $q->whereIn('direction', ['incoming', 'cc'])
-                          ->orWhere('approval_status', 'approved');
-                    });
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        }
+        $this->applyDepartmentScope($query, $user);
 
         if ($year) {
             $query->whereYear('letter_date', $year);
         }
-
         if ($direction) {
             $query->where('direction', $direction);
         }
-
         if ($approvalStatus) {
             $query->where('approval_status', $approvalStatus);
         }
-
         if ($followupStatus) {
             $query->where('followup_status', $followupStatus);
         }
-
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('subject', 'like', "%{$search}%")
                     ->orWhere('letter_number', 'like', "%{$search}%")
                     ->orWhere('sender', 'like', "%{$search}%")
-                    ->orWhere('recipient', 'like', "%{$search}%");
+                    ->orWhere('sender_pic', 'like', "%{$search}%")
+                    ->orWhere('recipient_institution', 'like', "%{$search}%")
+                    ->orWhere('recipient', 'like', "%{$search}%")
+                    ->orWhere('recipient_pic', 'like', "%{$search}%");
             });
         }
-
         if ($confidentiality) {
             $query->where('confidentiality', $confidentiality);
         }
 
         $letters = $query->orderByDesc('letter_date')->orderByDesc('id')->paginate(10)->withQueryString();
         $departments = Department::orderBy('name')->get(['id', 'code', 'name']);
+        $letterTypes = LetterType::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']);
+        $classifications = DocumentClassification::where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']);
 
         $availableYears = Letter::where('scope', 'external')
             ->whereNotNull('letter_date')
-            ->when($user->isDepartmentScoped(), function ($q) use ($user) {
-                if ($user->department_id) {
-                    $q->where('recipient_department_id', $user->department_id)
-                        ->where(function ($sub) {
-                            $sub->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            })
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->selectRaw('DISTINCT YEAR(letter_date) as yr')
             ->orderByDesc('yr')
             ->pluck('yr')
@@ -264,22 +276,8 @@ class LetterController extends Controller
             ->values()
             ->toArray();
 
-        $applyExternalSuggestionScope = function ($q) use ($user) {
-            if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-                if ($user->department_id) {
-                    $q->where('recipient_department_id', $user->department_id)
-                        ->where(function ($sub) {
-                            $sub->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
-                } else {
-                    $q->whereRaw('1 = 0');
-                }
-            }
-        };
-
         $senderSuggestions = Letter::where('scope', 'external')
-            ->tap($applyExternalSuggestionScope)
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->whereNotNull('sender')
             ->where('sender', '!=', '')
             ->pluck('sender')
@@ -297,7 +295,7 @@ class LetterController extends Controller
             ->all();
 
         $recipientSuggestions = Letter::where('scope', 'external')
-            ->tap($applyExternalSuggestionScope)
+            ->tap(fn (Builder $q) => $this->applyDepartmentScope($q, $user))
             ->whereNotNull('recipient')
             ->where('recipient', '!=', '')
             ->pluck('recipient')
@@ -317,6 +315,8 @@ class LetterController extends Controller
         return Inertia::render('Letters/External', [
             'letters' => $letters,
             'departments' => $departments,
+            'letterTypes' => $letterTypes,
+            'classifications' => $classifications,
             'employees' => $employees,
             'senderSuggestions' => $senderSuggestions,
             'recipientSuggestions' => $recipientSuggestions,
@@ -350,17 +350,156 @@ class LetterController extends Controller
         }
 
         $validated = $request->validate([
-            'letter_type_code' => ['nullable', 'string', 'max:20'],
+            'letter_type_id' => ['nullable', 'exists:letter_types,id'],
+            'letter_type_code' => ['nullable', 'string', 'max:30'],
             'letter_date' => ['nullable', 'date'],
         ]);
 
-        $typeCode = (string) ($validated['letter_type_code'] ?? 'ST');
+        $typeCode = (string) ($validated['letter_type_code'] ?? '');
+        if (! empty($validated['letter_type_id'])) {
+            $lt = LetterType::find((int) $validated['letter_type_id']);
+            if ($lt) {
+                $typeCode = $lt->code;
+            }
+        }
+        $typeCode = $typeCode ?: 'SD';
+
         $dateStr = $validated['letter_date'] ?? null;
         $date = $dateStr ? Carbon::parse($dateStr) : Carbon::now();
 
         $number = DocumentNumberService::generateLetterNumber($typeCode, $date);
 
         return response()->json(['letter_number' => $number]);
+    }
+
+    /**
+     * Normalize letter_type, classification, sender/recipient & target departments.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: array<string, mixed>, 1: list<int>}
+     */
+    private function normalizeLetterPayload(array $data, ?Letter $existing = null): array
+    {
+        // Resolve letter_type_id <-> letter_type_code
+        if (! empty($data['letter_type_id'])) {
+            $lt = LetterType::withTrashed()->find((int) $data['letter_type_id']);
+            if ($lt) {
+                $data['letter_type_id'] = $lt->id;
+                $data['letter_type_code'] = $lt->code;
+            }
+        } elseif (! empty($data['letter_type_code'])) {
+            $lt = LetterType::where('code', $data['letter_type_code'])->first();
+            if ($lt) {
+                $data['letter_type_id'] = $lt->id;
+            }
+        }
+
+        // Resolve classification_id <-> confidentiality
+        if (! empty($data['classification_id'])) {
+            $cls = DocumentClassification::withTrashed()->find((int) $data['classification_id']);
+            if ($cls) {
+                $data['classification_id'] = $cls->id;
+                $data['confidentiality'] = $cls->name;
+            }
+        } else {
+            $conf = (string) ($data['confidentiality'] ?? $existing?->confidentiality ?? 'Biasa');
+            $cls = DocumentClassification::where('name', $conf)->first()
+                ?? DocumentClassification::where('code', 'BIASA')->first();
+            $data['confidentiality'] = $cls ? $cls->name : $conf;
+            $data['classification_id'] = $cls?->id;
+        }
+
+        $direction = (string) ($data['direction'] ?? $existing?->direction ?? 'incoming');
+        $scope = (string) ($data['scope'] ?? $existing?->scope ?? 'internal');
+        $targetDeptIds = [];
+
+        if ($direction === 'incoming') {
+            if (! empty($data['sender_department_id'])) {
+                $senderDept = Department::withTrashed()->find((int) $data['sender_department_id']);
+                if ($senderDept && ($scope === 'internal' || empty(trim((string) ($data['sender'] ?? ''))))) {
+                    $data['sender'] = "{$senderDept->code} - {$senderDept->name}";
+                }
+            }
+            $data['sender_pic'] = trim((string) ($data['sender_pic'] ?? '')) ?: null;
+            $data['recipient_department_id'] = null;
+            $data['recipient_institution'] = null;
+            $data['recipient_pic'] = null;
+            $data['recipient'] = trim((string) ($data['recipient'] ?? '')) ?: 'Komisaris PT Bumi Siak Pusako';
+
+            if (! $existing) {
+                $data['followup_status'] = $data['followup_status'] ?? 'not_required';
+                $data['followup_due_date'] = $data['followup_due_date'] ?? null;
+            }
+        } elseif ($direction === 'outgoing') {
+            $data['sender'] = 'Komisaris PT Bumi Siak Pusako';
+            $data['sender_department_id'] = null;
+            $data['sender_pic'] = null;
+
+            if ($scope === 'external') {
+                // Surat Keluar Eksternal ditujukan ke instansi luar (tanpa Departemen Tujuan internal)
+                $targetDeptIds = [];
+                $data['recipient_department_id'] = null;
+                $data['recipient_institution'] = trim((string) ($data['recipient_institution'] ?? '')) ?: null;
+            } else {
+                $rawIds = $data['department_ids'] ?? [];
+                $targetDeptIds = array_values(array_unique(array_filter(array_map('intval', is_array($rawIds) ? $rawIds : []))));
+                if (empty($targetDeptIds) && ! empty($data['recipient_department_id'])) {
+                    $targetDeptIds = [(int) $data['recipient_department_id']];
+                }
+                $data['recipient_department_id'] = $targetDeptIds[0] ?? null;
+                $data['recipient_institution'] = null;
+            }
+            $data['recipient_pic'] = trim((string) ($data['recipient_pic'] ?? '')) ?: null;
+            if (! $existing) {
+                $data['followup_status'] = $data['followup_status'] ?? 'not_required';
+            }
+        } elseif ($direction === 'cc') {
+            if ($scope === 'internal' && ! empty($data['sender_department_id'])) {
+                $senderDept = Department::withTrashed()->find((int) $data['sender_department_id']);
+                if ($senderDept) {
+                    $data['sender'] = "{$senderDept->code} - {$senderDept->name}";
+                }
+            } elseif ($scope === 'external') {
+                $data['sender_department_id'] = null;
+            }
+            $data['sender_pic'] = trim((string) ($data['sender_pic'] ?? '')) ?: null;
+            $data['recipient_institution'] = null;
+            $data['recipient_pic'] = null;
+            $targetDept = ! empty($data['recipient_department_id'])
+                ? Department::withTrashed()->find((int) $data['recipient_department_id'])
+                : null;
+            $data['recipient'] = trim((string) ($data['recipient'] ?? ''))
+                ?: ($targetDept ? "{$targetDept->code} - {$targetDept->name}" : 'Departemen Tujuan');
+            if (! $existing) {
+                $data['followup_status'] = $data['followup_status'] ?? 'not_required';
+            }
+        }
+
+        unset($data['department_ids'], $data['attachments'], $data['remove_attachment_ids'], $data['file']);
+
+        return [$data, $targetDeptIds];
+    }
+
+    /**
+     * Collect all uploaded files from both attachments[] and legacy single file input.
+     *
+     * @return array<int, \Illuminate\Http\UploadedFile>
+     */
+    private function collectUploadedFiles(Request $request): array
+    {
+        $files = [];
+        if ($request->hasFile('attachments')) {
+            foreach ((array) $request->file('attachments') as $f) {
+                if ($f) {
+                    $files[] = $f;
+                }
+            }
+        }
+        if ($request->hasFile('file')) {
+            $files[] = $request->file('file');
+        }
+
+        return $files;
     }
 
     /**
@@ -377,17 +516,38 @@ class LetterController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mencatat surat pada modul ini.');
         }
 
-        $data = $request->validated();
+        $validated = $request->validated();
+        [$data, $targetDeptIds] = $this->normalizeLetterPayload($validated);
 
         // Isolasi departemen untuk peran department_only agar tidak bisa mencatat surat untuk departemen lain
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
             if (! $user->department_id) {
                 abort(403, 'Akses Ditolak: Akun Anda belum memiliki unit kerja/departemen yang ditetapkan.');
             }
-            if (! empty($data['recipient_department_id']) && (int) $data['recipient_department_id'] !== (int) $user->department_id) {
+            $userDeptId = (int) $user->department_id;
+            $rawRecipientDeptId = $validated['recipient_department_id'] ?? null;
+            $rawSenderDeptId = $validated['sender_department_id'] ?? null;
+
+            if (! empty($rawRecipientDeptId) && (int) $rawRecipientDeptId !== $userDeptId) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak mencatat surat untuk departemen Anda sendiri.');
             }
-            $data['recipient_department_id'] = $user->department_id;
+            if (! empty($rawSenderDeptId) && (int) $rawSenderDeptId !== $userDeptId) {
+                abort(403, 'Akses Ditolak: Anda hanya berhak mencatat surat untuk departemen Anda sendiri.');
+            }
+            foreach ($targetDeptIds as $tid) {
+                if ((int) $tid !== $userDeptId) {
+                    abort(403, 'Akses Ditolak: Anda hanya berhak mencatat surat untuk departemen Anda sendiri.');
+                }
+            }
+
+            if ($data['direction'] === 'incoming') {
+                $data['sender_department_id'] = $userDeptId;
+            } else {
+                $data['recipient_department_id'] = $userDeptId;
+                if ($data['direction'] === 'outgoing') {
+                    $targetDeptIds = [$userDeptId];
+                }
+            }
         }
 
         // Outgoing letters by users without approve_letter require Pimpinan Komisaris / Super Admin approval
@@ -401,31 +561,31 @@ class LetterController extends Controller
             $data['approved_by'] = $user->id;
             if ($data['direction'] === 'outgoing' && empty($data['letter_number'])) {
                 $data['letter_number'] = DocumentNumberService::generateLetterNumber(
-                    (string) ($data['letter_type_code'] ?? 'UM'),
+                    (string) ($data['letter_type_code'] ?? 'SD'),
                     Carbon::parse($data['letter_date'])
                 );
             }
         }
 
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $safeNumber = Str::limit(Str::slug($data['letter_number']), 80, '') ?: 'draft-' . time();
-            $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-            $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $extension = in_array($mimeExt, $allowedExts, true)
-                ? $mimeExt
-                : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-            $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-            $fileName = "surat_{$safeNumber}_{$uniqueSuffix}." . $extension;
-
-            $path = $file->storeAs('private/letters', $fileName, 'local');
-            $data['file_path'] = $path;
-        }
-
         $data['created_by'] = $user->id;
+        $uploadedFiles = $this->collectUploadedFiles($request);
 
-        $letter = Letter::create($data);
+        $letter = DB::transaction(function () use ($data, $targetDeptIds, $uploadedFiles, $user) {
+            $letter = Letter::create($data);
+
+            if ($letter->direction === 'outgoing') {
+                $letter->targetDepartments()->sync($targetDeptIds);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($letter, $uploadedFiles, 'letters', 'surat', false, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $letter->update(['file_path' => $stored->first()->stored_path]);
+                }
+            }
+
+            return $letter;
+        });
 
         if ($letter->approval_status === 'pending_approval') {
             NotificationService::notifyPendingLetterApproval($letter);
@@ -437,6 +597,7 @@ class LetterController extends Controller
         );
 
         $redirectRoute = $letter->scope === 'external' ? 'letters.external' : 'letters.internal';
+
         return redirect()->route($redirectRoute)
             ->with('success', "Surat {$letter->letter_number} berhasil disimpan.");
     }
@@ -455,7 +616,6 @@ class LetterController extends Controller
             ? 'update_letters_external'
             : 'update_letters_internal';
 
-        // RBAC: Permission-driven; department-scoped PIC with default update_letters_external only updates follow-up unless granted create_letters_external
         $auditeeExternalMetaBlocked = ($letter->scope === 'external' || $newScope === 'external')
             && $user->isDepartmentScoped()
             && ! $user->hasPermission('create_letters_external');
@@ -464,27 +624,48 @@ class LetterController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk memperbarui surat.');
         }
 
-        // Isolasi departemen untuk peran department_only agar tidak bisa memodifikasi surat unit lain (anti-IDOR)
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            if (! $letter->recipient_department_id || (int) $letter->recipient_department_id !== (int) $user->department_id) {
+            if (! $this->isLetterInUserDepartment($letter, $user)) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak memperbarui surat milik departemen Anda.');
             }
+            $userDeptId = (int) $user->department_id;
             $requestedDeptId = $request->input('recipient_department_id');
-            if ($requestedDeptId !== null && (int) $requestedDeptId !== (int) $user->department_id) {
+            if ($requestedDeptId !== null && $requestedDeptId !== '' && (int) $requestedDeptId !== $userDeptId) {
                 abort(403, 'Akses Ditolak: Anda tidak berhak memindahkan surat ke departemen lain.');
+            }
+            $requestedSenderDeptId = $request->input('sender_department_id');
+            if ($requestedSenderDeptId !== null && $requestedSenderDeptId !== '' && (int) $requestedSenderDeptId !== $userDeptId) {
+                abort(403, 'Akses Ditolak: Anda tidak berhak memindahkan surat ke departemen lain.');
+            }
+            $requestedDeptIds = $request->input('department_ids', []);
+            if (is_array($requestedDeptIds)) {
+                foreach ($requestedDeptIds as $tid) {
+                    if ($tid !== null && $tid !== '' && (int) $tid !== $userDeptId) {
+                        abort(403, 'Akses Ditolak: Anda tidak berhak memindahkan surat ke departemen lain.');
+                    }
+                }
             }
         }
 
-        // Penguncian surat keluar yang telah disahkan (Approved)
         if ($letter->direction === 'outgoing' && $letter->approval_status === 'approved' && $user->role !== 'super_admin') {
             abort(403, 'Akses Ditolak: Surat keluar yang telah disahkan telah terkunci dan tidak dapat diubah.');
         }
 
-        $data = $request->validated();
+        $validated = $request->validated();
+        $removeAttachmentIds = $validated['remove_attachment_ids'] ?? [];
+        [$data, $targetDeptIds] = $this->normalizeLetterPayload($validated, $letter);
 
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            $data['recipient_department_id'] = $user->department_id;
+            if ($data['direction'] === 'incoming') {
+                $data['sender_department_id'] = $user->department_id;
+            } else {
+                $data['recipient_department_id'] = $user->department_id;
+                if ($data['direction'] === 'outgoing') {
+                    $targetDeptIds = [(int) $user->department_id];
+                }
+            }
         }
+
         if (empty($data['letter_number'])) {
             $data['letter_number'] = $letter->letter_number;
         }
@@ -498,31 +679,12 @@ class LetterController extends Controller
             $data['approval_notes'] = null;
             $currentNum = trim((string) ($data['letter_number'] ?? ''));
             if ($currentNum === '' || ! preg_match('/^(DRAFT|KONSEP)/i', $currentNum)) {
-                $typeCode = strtoupper((string) ($data['letter_type_code'] ?? $letter->letter_type_code ?? 'UM'));
+                $typeCode = strtoupper((string) ($data['letter_type_code'] ?? $letter->letter_type_code ?? 'SD'));
                 $data['letter_number'] = 'DRAFT-' . $typeCode . '-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(4));
             }
             $needsNewApproval = true;
         }
 
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $safeNumber = Str::limit(Str::slug($data['letter_number']), 80, '') ?: 'revisi-' . time();
-            $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-            $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $extension = in_array($mimeExt, $allowedExts, true)
-                ? $mimeExt
-                : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-            $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-            $fileName = "surat_{$safeNumber}_{$uniqueSuffix}." . $extension;
-
-            $path = $file->storeAs('private/letters', $fileName, 'local');
-            $data['file_path'] = $path;
-        }
-
-        // Jika surat keluar yang sebelumnya ditolak (rejected) diperbarui:
-        // - bila tetap 'outgoing', kembalikan ke 'pending_approval' agar Pimpinan meninjau ulang
-        // - bila diubah menjadi 'incoming'/'cc', tetapkan 'approved' agar tidak terjebak permanen
         $nextDirection = $data['direction'] ?? $letter->direction;
         $wasRejected = ($letter->direction === 'outgoing' && $letter->approval_status === 'rejected');
         $resubmittedOutgoing = $wasRejected && $nextDirection === 'outgoing';
@@ -535,17 +697,45 @@ class LetterController extends Controller
 
         $fieldsToTrack = [
             'letter_number', 'subject', 'direction', 'scope', 'letter_date',
-            'sender', 'recipient', 'recipient_department_id', 'confidentiality',
+            'sender', 'sender_department_id', 'sender_pic', 'recipient_institution', 'recipient', 'recipient_pic', 'recipient_department_id',
+            'letter_type_id', 'classification_id', 'confidentiality',
             'followup_status', 'followup_due_date', 'followup_notes',
             'approval_status',
         ];
         $oldValues = $letter->only($fieldsToTrack);
+        $uploadedFiles = $this->collectUploadedFiles($request);
 
-        $letter->update($data);
+        DB::transaction(function () use ($letter, $data, $targetDeptIds, $removeAttachmentIds, $uploadedFiles, $user) {
+            $letter->update($data);
+
+            if ($letter->direction === 'outgoing') {
+                $letter->targetDepartments()->sync($targetDeptIds);
+            } else {
+                $letter->targetDepartments()->sync([]);
+            }
+
+            if (! empty($removeAttachmentIds)) {
+                AttachmentService::deleteByIds($letter, $removeAttachmentIds);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($letter, $uploadedFiles, 'letters', 'surat', false, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $letter->update(['file_path' => $stored->first()->stored_path]);
+                }
+            } else {
+                $firstRemaining = $letter->attachments()->first();
+                if ($firstRemaining) {
+                    $letter->update(['file_path' => $firstRemaining->stored_path]);
+                }
+            }
+        });
+
+        $letter->refresh();
         $newValues = $letter->only($fieldsToTrack);
 
         if ($needsNewApproval) {
-            NotificationService::notifyPendingLetterApproval($letter->fresh());
+            NotificationService::notifyPendingLetterApproval($letter);
         } elseif ($resubmittedOutgoing) {
             NotificationService::notifyResubmittedLetter($letter);
         }
@@ -564,8 +754,7 @@ class LetterController extends Controller
             ? "Surat {$letter->letter_number} berhasil diperbarui dan diajukan ulang untuk persetujuan Pimpinan."
             : "Surat {$letter->letter_number} berhasil diperbarui.";
 
-        return redirect()->back()
-            ->with('success', $successMsg);
+        return redirect()->back()->with('success', $successMsg);
     }
 
     /**
@@ -584,7 +773,7 @@ class LetterController extends Controller
         }
 
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            if (! $letter->recipient_department_id || (int) $letter->recipient_department_id !== (int) $user->department_id) {
+            if (! $this->isLetterInUserDepartment($letter, $user)) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak menyetujui surat keluar milik departemen Anda.');
             }
         }
@@ -599,12 +788,11 @@ class LetterController extends Controller
             'approval_notes' => $request->approval_notes,
         ];
 
-        // Auto-numbering resmi ketika surat keluar disetujui (approved) dan nomor masih kosong / berupa konsep draft
         if ($request->approval_status === 'approved' && $letter->direction === 'outgoing') {
             $currentNum = trim((string) $letter->letter_number);
             if ($currentNum === '' || preg_match('/^(DRAFT|KONSEP)/i', $currentNum) || ! preg_match('~^\d{3}/(KOM-BSP|LHA-KOM|DK-BSP|LHA-DK|SPI|LHA-SPI)/~', $currentNum)) {
                 $updatePayload['letter_number'] = DocumentNumberService::generateLetterNumber(
-                    (string) ($letter->letter_type_code ?: 'UM'),
+                    (string) ($letter->letter_type_code ?: 'SD'),
                     $letter->letter_date ? Carbon::parse($letter->letter_date) : Carbon::now()
                 );
             }
@@ -612,13 +800,11 @@ class LetterController extends Controller
 
         $letter->update($updatePayload);
 
-        // Hapus notifikasi antrean approval surat ini pada SELURUH akun approver agar tidak basi
-        \Illuminate\Support\Facades\DB::table('notifications')
+        DB::table('notifications')
             ->where('data', 'like', '%"reference_id":"' . $letter->id . '"%')
             ->where('data', 'like', '%"reference_type":"letter_approval"%')
             ->delete();
 
-        // Kirim notifikasi hasil persetujuan / revisi ke Staf Sekretariat & Auditee tujuan
         NotificationService::notifyApprovalDecision($letter->fresh());
 
         ActivityLogger::log(
@@ -649,9 +835,8 @@ class LetterController extends Controller
             abort(403, 'Akses Ditolak: Surat belum disahkan sehingga belum dapat ditindaklanjuti.');
         }
 
-        // Department-scoped PIC can ONLY update followup if letter is directed to their department
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            if (! $letter->recipient_department_id || (int) $letter->recipient_department_id !== (int) $user->department_id) {
+            if (! $this->isLetterInUserDepartment($letter, $user)) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak memperbarui tindak lanjut surat yang ditujukan ke unit kerja Anda.');
             }
         }
@@ -683,7 +868,7 @@ class LetterController extends Controller
         }
 
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            if (! $letter->recipient_department_id || (int) $letter->recipient_department_id !== (int) $user->department_id) {
+            if (! $this->isLetterInUserDepartment($letter, $user)) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak menghapus surat milik departemen Anda.');
             }
         }
@@ -705,7 +890,7 @@ class LetterController extends Controller
     }
 
     /**
-     * Download letter attachment.
+     * Download primary letter attachment.
      */
     public function download(Letter $letter): StreamedResponse
     {
@@ -718,11 +903,8 @@ class LetterController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh lampiran surat ini.');
         }
 
-        // Isolasi Departemen & Status Pengesahan ketat untuk PIC Departemen (mencegah IDOR semua klasifikasi)
-        if ($user->isDepartmentScoped()) {
-            $isOwnDepartment = $letter->recipient_department_id !== null
-                && $user->department_id !== null
-                && (int) $user->department_id === (int) $letter->recipient_department_id;
+        if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
+            $isOwnDepartment = $this->isLetterInUserDepartment($letter, $user);
             $isVisibleStatus = in_array($letter->direction, ['incoming', 'cc'], true)
                 || $letter->approval_status === 'approved';
 
@@ -731,8 +913,16 @@ class LetterController extends Controller
             }
         }
 
-        if (! $letter->file_path || ! Storage::disk('local')->exists($letter->file_path)) {
-            abort(404, 'Lampiran surat tidak ditemukan di server.');
+        $path = $letter->file_path;
+        $downloadName = $path ? basename($path) : null;
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            $firstAttachment = $letter->attachments()->first();
+            if ($firstAttachment && Storage::disk('local')->exists($firstAttachment->stored_path)) {
+                $path = $firstAttachment->stored_path;
+                $downloadName = $firstAttachment->original_name ?: basename($path);
+            } else {
+                abort(404, 'Lampiran surat tidak ditemukan di server.');
+            }
         }
 
         ActivityLogger::log(
@@ -740,6 +930,6 @@ class LetterController extends Controller
             "Mengunduh lampiran file surat: {$letter->letter_number}"
         );
 
-        return Storage::disk('local')->download($letter->file_path, basename($letter->file_path));
+        return Storage::disk('local')->download($path, $downloadName);
     }
 }

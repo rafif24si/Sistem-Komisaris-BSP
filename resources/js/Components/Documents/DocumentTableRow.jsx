@@ -46,7 +46,7 @@ export default function DocumentTableRow({
                 <StatusBadge status={doc.confidentiality} type="confidentiality" />
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-                <StatusBadge status={doc.control_status} type="control_status" />
+                <StatusBadge status={doc.control_status} customLabel={doc.document_status?.name} type="control_status" />
             </td>
         </tr>
     );

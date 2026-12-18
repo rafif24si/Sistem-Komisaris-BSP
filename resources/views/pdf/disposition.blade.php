@@ -91,10 +91,6 @@
     </style>
 </head>
 <body>
-    @if($disposition->urgency === 'Rahasia')
-        <div class="watermark">RAHASIA</div>
-    @endif
-
     <header>
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; border: none;">
             <tr>
@@ -124,7 +120,7 @@
     <footer>
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; border: none;">
             <tr>
-                <td width="60%" align="left">Sistem Integrasi Komisaris PT Bumi Siak Pusako</td>
+                <td width="60%" align="left">SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako</td>
                 <td width="40%" align="right">Dicetak: {{ $printedAt }}</td>
             </tr>
         </table>
@@ -150,7 +146,7 @@
             <tr>
                 <td width="50%">
                     <strong>Surat Dari:</strong><br>
-                    {{ $letter?->sender ?? '-' }}
+                    {{ $letter?->sender ?? '-' }}@if(!empty($letter?->sender_pic)) (PIC: {{ $letter->sender_pic }})@endif
                 </td>
                 <td width="50%">
                     <strong>Diterima / Tanggal Surat:</strong><br>
@@ -163,15 +159,12 @@
                     <span style="font-family: monospace; font-weight: bold;">{{ $letter?->letter_number ?? '-' }}</span>
                 </td>
                 <td>
-                    <strong>Klasifikasi / Sifat Surat:</strong><br>
-                    <span style="margin-right: 14px;">
+                    <strong>Sifat Perintah:</strong><br>
+                    <span style="margin-right: 18px;">
                         <span class="check-box">{{ $disposition->urgency === 'Biasa' ? 'V' : '' }}</span>Biasa
                     </span>
-                    <span style="margin-right: 14px;">
-                        <span class="check-box">{{ $disposition->urgency === 'Segera' ? 'V' : '' }}</span>Segera
-                    </span>
                     <span>
-                        <span class="check-box">{{ $disposition->urgency === 'Rahasia' ? 'V' : '' }}</span>Rahasia
+                        <span class="check-box">{{ $disposition->urgency === 'Segera' ? 'V' : '' }}</span>Segera
                     </span>
                 </td>
             </tr>
@@ -197,7 +190,7 @@
         <table class="box-table">
             <thead>
                 <tr>
-                    <th width="50%">DITERUSKAN KEPADA YTH:</th>
+                    <th width="50%">DITERUSKAN KEPADA YTH. (C.Q. UNIT TERKAIT)</th>
                     <th width="50%">DENGAN HORMAT HARAP / INSTRUKSI:</th>
                 </tr>
             </thead>
@@ -219,7 +212,7 @@
                                     <tr>
                                         <td style="border: none; padding: 3px 0; width: 20px;">{{ $idx + 1 }}.</td>
                                         <td style="border: none; padding: 3px 0;">
-                                            <strong>{{ $u?->name ?? '-' }}</strong>
+                                            <strong>{{ $u ? \App\Models\User::resolveFormalSignerName($u->name, $u->role) : '-' }}</strong>
                                             @if($dept)
                                                 <br><span style="font-size: 8.5pt; color: #333333;">Unit: {{ $dept->code }} - {{ $dept->name }}</span>
                                             @endif
@@ -261,7 +254,7 @@
         <!-- 3. CATATAN PIMPINAN & LAPORAN TINDAK LANJUT -->
         <table class="box-table">
             <tr>
-                <th width="100%">CATATAN / ARAHAN PIMPINAN KOMISARIS:</th>
+                <th width="100%">CATATAN TAMBAHAN / ARAHAN PIMPINAN KOMISARIS:</th>
             </tr>
             <tr>
                 <td style="min-height: 75px; padding: 10px;">
@@ -291,10 +284,15 @@
                 <td width="52%" style="border: none;"></td>
                 <td width="48%" align="center" style="border: none; text-align: center;">
                     <div>Pekanbaru, {{ \Carbon\Carbon::parse($disposition->created_at)->locale('id')->isoFormat('D MMMM Y') }}</div>
-                    <div style="font-weight: bold; margin-top: 3px;">{{ $senderTitle ?? 'Komisaris' }}</div>
-                    <div style="font-weight: bold;">PT Bumi Siak Pusako</div>
+                    <div style="font-weight: bold; margin-top: 3px;">PT Bumi Siak Pusako</div>
                     <div style="height: 55px;"></div>
-                    <div style="font-weight: bold; text-decoration: underline;">{{ $disposition->sender?->name ?? 'Komisaris' }}</div>
+                    @php
+                        $resolvedSignerName = \App\Models\User::resolveFormalSignerName(
+                            $signerName ?? $disposition->sender?->name,
+                            $disposition->sender?->role
+                        );
+                    @endphp
+                    <div style="font-weight: bold; text-decoration: underline;">{{ $resolvedSignerName }}</div>
                     <div style="font-size: 8.5pt; color: #333333;">{{ $senderTitle ?? 'Komisaris' }}</div>
                 </td>
             </tr>

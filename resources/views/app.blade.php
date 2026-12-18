@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'SIAK (Sistem Informasi Administrasi Komisaris)') }}</title>
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}?v=2">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-32x32.png') }}?v=2">
         <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/favicon-180x180.png') }}?v=2">

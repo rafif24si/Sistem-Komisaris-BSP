@@ -29,7 +29,8 @@ class EmployeeController extends Controller
         $search = $request->input('search');
         $departmentId = $request->input('department_id');
 
-        $query = Employee::with('department');
+        $query = Employee::with('department')
+            ->whereDoesntHave('user', fn ($q) => $q->withTrashed()->where('role', 'super_admin'));
 
         if ($search) {
             $query->where(function ($q) use ($search) {

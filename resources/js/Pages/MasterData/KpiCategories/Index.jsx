@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
 import Pagination from '@/Components/Pagination';
+import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import KpiCategoryModal from '@/Components/MasterData/KpiCategoryModal';
 import { Plus, Search, Edit, Trash2, Target } from 'lucide-react';
 
@@ -44,7 +45,8 @@ export default function Index({ kpiCategories, filters }) {
                 </div>
             }
         >
-            <Head title="Master Kategori KPI - Komisaris PT BSP" />
+            <Head title="Master Kategori KPI - SIAK PT BSP" />
+            <MasterTabNav group="kpi" />
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
                 <div className="relative max-w-md">

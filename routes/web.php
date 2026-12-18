@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/panduan', [\App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
     Route::get('/panduan/pdf', [\App\Http\Controllers\GuideController::class, 'downloadPdf'])->name('guide.pdf');
 
+    // Lampiran Multi-File Global (Private Storage Terproteksi)
+    Route::get('/attachments/{attachment}/download', [\App\Http\Controllers\AttachmentController::class, 'download'])->name('attachments.download');
+    Route::get('/attachments/{attachment}/preview', [\App\Http\Controllers\AttachmentController::class, 'preview'])->name('attachments.preview');
+    Route::delete('/attachments/{attachment}', [\App\Http\Controllers\AttachmentController::class, 'destroy'])->name('attachments.destroy');
+
     // Dokumen Master SOP
     Route::get('/documents/generate-number', [\App\Http\Controllers\MasterDocumentController::class, 'generateNumber'])->name('documents.generate-number');
     Route::get('/documents/{document}/download', [\App\Http\Controllers\MasterDocumentController::class, 'download'])->name('documents.download');
@@ -105,6 +110,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('document-types', \App\Http\Controllers\DocumentTypeController::class)->except(['create', 'show', 'edit']);
         Route::resource('disposition-instructions', \App\Http\Controllers\DispositionInstructionController::class)->except(['create', 'show', 'edit']);
         Route::resource('master-roles', \App\Http\Controllers\MasterRoleController::class)->except(['create', 'show', 'edit']);
+        Route::resource('letter-types', \App\Http\Controllers\LetterTypeController::class)->except(['create', 'show', 'edit']);
+        Route::resource('kpi-units', \App\Http\Controllers\KpiUnitController::class)->except(['create', 'show', 'edit']);
+        Route::resource('document-classifications', \App\Http\Controllers\DocumentClassificationController::class)->except(['create', 'show', 'edit']);
+        Route::resource('document-statuses', \App\Http\Controllers\DocumentStatusController::class)->except(['create', 'show', 'edit']);
     });
 });
 

@@ -53,19 +53,16 @@ class ManagerKomisarisWorkflowTest extends TestCase
             'department_id' => null,
         ]);
 
-        // 1. Auditor membuat konsep surat keluar
+        // 1. Auditor membuat konsep surat keluar internal ke departemen tujuan
         $this->actingAs($auditor)->post(route('letters.store'), [
-            'scope' => 'external',
+            'scope' => 'internal',
             'direction' => 'outgoing',
             'letter_type_code' => 'KF',
             'subject' => 'Konfirmasi Kepatuhan Perizinan Wilayah Kerja',
-            'sender' => 'Komisaris PT BSP',
             'recipient' => 'Kepala Departemen Legal & Relations',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2026-07-15',
             'confidentiality' => 'Rahasia',
-            'followup_status' => 'pending',
-            'followup_due_date' => '2026-07-30',
             'file' => UploadedFile::fake()->create('konsep_legal.pdf', 200, 'application/pdf'),
         ])->assertRedirect();
 
@@ -89,17 +86,14 @@ class ManagerKomisarisWorkflowTest extends TestCase
         // 3. Auditor merevisi surat
         $this->actingAs($auditor)->put(route('letters.update', $letter->id), [
             'letter_number' => $letter->letter_number,
-            'scope' => 'external',
+            'scope' => 'internal',
             'direction' => 'outgoing',
             'letter_type_code' => 'KF',
             'subject' => 'Konfirmasi Kepatuhan Perizinan Wilayah Kerja (Final)',
-            'sender' => 'Komisaris PT BSP',
             'recipient' => 'Kepala Departemen Legal & Relations',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2026-07-15',
             'confidentiality' => 'Rahasia',
-            'followup_status' => 'pending',
-            'followup_due_date' => '2026-07-30',
         ])->assertRedirect();
 
         // 4. Pimpinan menyetujui (approved) -> Auto-Numbering terbit, status terkunci, & notifikasi masuk ke Auditee tujuan
@@ -115,11 +109,10 @@ class ManagerKomisarisWorkflowTest extends TestCase
         // Status terkunci: Auditor tidak bisa lagi mengedit atau menghapus, dan Pimpinan tidak bisa membatalkan statusnya
         $this->actingAs($auditor)->put(route('letters.update', $letter->id), [
             'letter_number' => $letter->letter_number,
-            'scope' => 'external',
+            'scope' => 'internal',
             'direction' => 'outgoing',
             'letter_type_code' => 'KF',
             'subject' => 'Coba Ubah Pasca Approved',
-            'sender' => 'Komisaris PT BSP',
             'recipient' => 'Kepala Departemen Legal & Relations',
             'letter_date' => '2026-07-15',
             'confidentiality' => 'Rahasia',
@@ -167,32 +160,34 @@ class ManagerKomisarisWorkflowTest extends TestCase
 
         $this->actingAs($manager);
 
-        // Pastikan nilai lawas 'Kilat' ditolak oleh validasi enum sifat surat
-        $this->post(route('dispositions.store'), [
-            'letter_id' => $letter->id,
-            'recipient_ids' => [$recipient1->id],
-            'urgency' => 'Kilat',
-            'instruction' => $instruction->name,
-            'due_date' => '2026-08-20',
-        ])->assertSessionHasErrors('urgency');
+        // Pastikan nilai lawas 'Kilat' & 'Rahasia' ditolak oleh validasi Sifat Perintah (hanya Biasa & Segera)
+        foreach (['Kilat', 'Rahasia'] as $invalidUrgency) {
+            $this->post(route('dispositions.store'), [
+                'letter_id' => $letter->id,
+                'recipient_ids' => [$recipient1->id],
+                'urgency' => $invalidUrgency,
+                'instruction' => $instruction->name,
+                'due_date' => '2026-08-20',
+            ])->assertSessionHasErrors('urgency');
+        }
 
-        // 1. Terbitkan disposisi sifat 'Rahasia' kepada 3 penerima sekaligus
+        // 1. Terbitkan disposisi sifat 'Segera' kepada 3 penerima sekaligus
         $this->post(route('dispositions.store'), [
             'letter_id' => $letter->id,
             'recipient_ids' => [$recipient1->id, $recipient2->id, $recipient3->id],
-            'urgency' => 'Rahasia',
+            'urgency' => 'Segera',
             'instruction' => $instruction->name,
             'notes' => 'Mohon kajian komprehensif sebelum rapat pleno pekan depan.',
             'due_date' => '2026-08-20',
         ])->assertRedirect(route('dispositions.index'));
 
-        $dispRahasia = Disposition::where('urgency', 'Rahasia')->firstOrFail();
-        $this->assertCount(3, $dispRahasia->recipients);
+        $dispSegera = Disposition::where('urgency', 'Segera')->firstOrFail();
+        $this->assertCount(3, $dispSegera->recipients);
 
         // Verifikasi ke-3 penerima tersimpan di disposition_recipients & masing-masing menerima notifikasi lonceng
         foreach ([$recipient1, $recipient2, $recipient3] as $user) {
             $this->assertDatabaseHas('disposition_recipients', [
-                'disposition_id' => $dispRahasia->id,
+                'disposition_id' => $dispSegera->id,
                 'user_id' => $user->id,
                 'status' => 'pending',
             ]);
@@ -200,27 +195,25 @@ class ManagerKomisarisWorkflowTest extends TestCase
             $this->assertTrue(
                 $user->fresh()->unreadNotifications()
                     ->where('data', 'like', '%"reference_type":"disposition_assigned"%')
-                    ->where('data', 'like', '%"reference_id":"' . $dispRahasia->id . '"%')
+                    ->where('data', 'like', '%"reference_id":"' . $dispSegera->id . '"%')
                     ->exists(),
                 "Penerima {$user->name} wajib menerima notifikasi lonceng disposisi."
             );
         }
 
-        // Uji juga sifat 'Biasa' & 'Segera'
-        foreach (['Biasa', 'Segera'] as $urgencyLevel) {
-            $this->post(route('dispositions.store'), [
-                'letter_id' => $letter->id,
-                'recipient_ids' => [$recipient1->id],
-                'urgency' => $urgencyLevel,
-                'instruction' => $instruction->name,
-                'due_date' => '2026-08-25',
-            ])->assertRedirect(route('dispositions.index'));
+        // Uji juga sifat 'Biasa'
+        $this->post(route('dispositions.store'), [
+            'letter_id' => $letter->id,
+            'recipient_ids' => [$recipient1->id],
+            'urgency' => 'Biasa',
+            'instruction' => $instruction->name,
+            'due_date' => '2026-08-25',
+        ])->assertRedirect(route('dispositions.index'));
 
-            $this->assertDatabaseHas('dispositions', ['urgency' => $urgencyLevel]);
-        }
+        $this->assertDatabaseHas('dispositions', ['urgency' => 'Biasa']);
 
         // 2. Unduh PDF Disposisi -> HTTP 200 (application/pdf)
-        $pdfResponse = $this->get(route('dispositions.pdf', $dispRahasia->id));
+        $pdfResponse = $this->get(route('dispositions.pdf', $dispSegera->id));
         $pdfResponse->assertStatus(200);
         $this->assertStringContainsString('application/pdf', (string) $pdfResponse->headers->get('Content-Type'));
     }
@@ -281,7 +274,7 @@ class ManagerKomisarisWorkflowTest extends TestCase
             'end_time' => '16:00',
             'location' => 'https://zoom.us/j/8811223344',
             'invitees' => [$emp1->email],
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'status' => 'Terjadwal',
         ])->assertRedirect(route('meetings.index'));
 
@@ -383,14 +376,23 @@ class ManagerKomisarisWorkflowTest extends TestCase
 
         $this->assertEquals(5, Kpi::where('kpi_period_id', $period->id)->count());
 
-        // Verifikasi kalkulasi polaritas positive vs negative
+        // Verifikasi kalkulasi persentase, polaritas (< 50% negative, >= 50% positive), & status otomatis SIAK
         $posKpi = Kpi::where('title', 'Pelaksanaan Rapat Rutin Komisaris')->firstOrFail();
-        $negGoodKpi = Kpi::where('title', 'Waktu Tunggu Pengesahan Surat Keluar (Maksimal)')->firstOrFail();
-        $negWarnKpi = Kpi::where('title', 'Jumlah Temuan Kepatuhan Berulang (Maksimal)')->firstOrFail();
+        $achievedKpi = Kpi::where('title', 'Penyelesaian Telaah Laporan Triwulan Direksi')->firstOrFail();
+        $subTargetKpi = Kpi::where('title', 'Waktu Tunggu Pengesahan Surat Keluar (Maksimal)')->firstOrFail();
+        $aboveTargetKpi = Kpi::where('title', 'Jumlah Temuan Kepatuhan Berulang (Maksimal)')->firstOrFail();
 
         $this->assertEquals(75.0, $posKpi->achievement_percentage); // 9 / 12 * 100
-        $this->assertEquals(100.0, $negGoodKpi->achievement_percentage); // polaritas negatif: realisasi (1.5) <= target (2) -> 100%
-        $this->assertEquals(50.0, $negWarnKpi->achievement_percentage); // ((2 - 6/4) * 100) = 50%
+        $this->assertSame('positive', $posKpi->polarity); // 75% >= 50% -> Positif
+        $this->assertSame('Dalam Proses', $posKpi->status);
+        $this->assertEquals(100.0, $achievedKpi->achievement_percentage); // 4 / 4 * 100
+        $this->assertSame('positive', $achievedKpi->polarity); // 100% >= 50% -> Positif
+        $this->assertSame('Tercapai', $achievedKpi->status);
+        $this->assertEquals(75.0, $subTargetKpi->achievement_percentage); // 1.5 / 2 * 100
+        $this->assertSame('positive', $subTargetKpi->polarity);
+        $this->assertEquals(150.0, $aboveTargetKpi->achievement_percentage); // 6 / 4 * 100
+        $this->assertSame('positive', $aboveTargetKpi->polarity);
+        $this->assertSame('Tercapai', $aboveTargetKpi->status);
 
         // 2. Update Progres + upload file bukti (evidence)
         $evidenceFile = UploadedFile::fake()->create('daftar_hadir_rapat_kpi_2026.pdf', 260, 'application/pdf');

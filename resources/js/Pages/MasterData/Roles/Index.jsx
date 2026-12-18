@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
 import Pagination from '@/Components/Pagination';
+import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MasterRoleModal from '@/Components/MasterData/MasterRoleModal';
 import { Plus, Search, Edit, Trash2, Shield, Users, Lock, CheckCircle, XCircle } from 'lucide-react';
 
@@ -43,7 +44,7 @@ export default function Index({ roles = { data: [] }, filters = {} }) {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">Data Master Peran (Role)</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Kelola jenis peran utama akun pengguna dalam Sistem Integrasi Komisaris PT BSP</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Kelola jenis peran utama akun pengguna dalam SIAK (Sistem Informasi Administrasi Komisaris) PT BSP</p>
                     </div>
                     <button
                         onClick={() => { setSelectedRole(null); setIsModalOpen(true); }}
@@ -55,7 +56,8 @@ export default function Index({ roles = { data: [] }, filters = {} }) {
                 </div>
             }
         >
-            <Head title="Data Master Peran - Komisaris PT BSP" />
+            <Head title="Data Master Peran - SIAK PT BSP" />
+            <MasterTabNav group="organisasi" />
 
             {/* Search Bar */}
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">

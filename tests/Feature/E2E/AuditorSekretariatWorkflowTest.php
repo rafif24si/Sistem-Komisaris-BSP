@@ -53,7 +53,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'recipient' => 'Komisaris PT BSP',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2023-05-14',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Biasa',
             'file' => UploadedFile::fake()->create('laporan_2023.pdf', 300, 'application/pdf'),
         ])->assertRedirect(route('letters.internal'));
 
@@ -80,7 +80,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'recipient' => 'Komisaris PT BSP',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2023-11-02',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Biasa',
             'file' => UploadedFile::fake()->create('skkmigas_2023.pdf', 240, 'application/pdf'),
         ])->assertRedirect(route('letters.external'));
 
@@ -120,7 +120,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'recipient' => 'Kepala Departemen SCM',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2026-03-12',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Rahasia',
             'file' => UploadedFile::fake()->create('konsep_awal.pdf', 180, 'application/pdf'),
         ])->assertRedirect(route('letters.internal'));
 
@@ -152,7 +152,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'recipient' => 'Kepala Departemen SCM',
             'recipient_department_id' => $dept->id,
             'letter_date' => '2026-03-12',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Rahasia',
             'file' => UploadedFile::fake()->create('konsep_revisi.pdf', 220, 'application/pdf'),
         ])->assertRedirect();
 
@@ -369,7 +369,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'start_time' => '09:00',
             'location' => 'Ruang Lt. 6',
             'invitees' => [$auditor->email],
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'status' => 'Terjadwal',
         ])->assertStatus(403);
         $this->put(route('meetings.update', $meeting->id), [
@@ -380,7 +380,7 @@ class AuditorSekretariatWorkflowTest extends TestCase
             'start_time' => '09:00',
             'location' => 'Ruang Lt. 6',
             'invitees' => [$auditor->email],
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'status' => 'Terjadwal',
         ])->assertStatus(403);
         $this->delete(route('meetings.destroy', $meeting->id))->assertStatus(403);

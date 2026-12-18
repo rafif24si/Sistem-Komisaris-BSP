@@ -78,7 +78,7 @@ export default function RecipientMultiSelect({
     return (
         <div ref={dropdownRef}>
             <div className="flex items-center justify-between mb-1">
-                <InputLabel value="Diteruskan Kepada (Tujuan Multi-Penerima)" />
+                <InputLabel value="Diteruskan Kepada Yth. (Mendukung 10+ Penerima)" />
                 <div className="flex items-center gap-2">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
                         <Users className="w-3 h-3 me-1" />
@@ -188,7 +188,7 @@ export default function RecipientMultiSelect({
             )}
 
             {selectedUsers.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2 p-2 bg-emerald-50/70 rounded-lg border border-emerald-200">
+                <div className="flex flex-wrap gap-1.5 mt-2 p-2 max-h-32 overflow-y-auto bg-emerald-50/70 rounded-lg border border-emerald-200">
                     {selectedUsers.map((u) => (
                         <span
                             key={u.id}

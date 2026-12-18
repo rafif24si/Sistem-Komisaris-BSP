@@ -103,7 +103,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
             'meeting_date_start' => '2024-04-12',
             'meeting_date_end' => '2024-04-12',
             'meeting_type' => 'Rapat Pleno Komisaris',
-            'confidentiality' => 'Rahasia',
+            'confidentiality' => 'Terbatas',
             'input_mode' => 'upload',
             'minutes_attachment' => $file,
         ]);
@@ -119,8 +119,8 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
         $this->assertSame('Evaluasi Anggaran Eksplorasi Semester I', $meeting->sub_agenda);
         $this->assertSame('Ruang Rapat Komisaris Lt. 6', $meeting->location);
         $this->assertNotNull($meeting->minutes_attachment_path);
-        $this->assertStringStartsWith('meetings/minutes/', $meeting->minutes_attachment_path);
-        $this->assertSame('notulen-2024.pdf', basename($meeting->minutes_attachment_path));
+        $this->assertStringStartsWith('private/meetings/minutes/', $meeting->minutes_attachment_path);
+        $this->assertSame('notulen-2024.pdf', $meeting->attachments()->first()?->original_name);
         Storage::disk('local')->assertExists($meeting->minutes_attachment_path);
 
         $downloadRes = $this->actingAs($auditor)
@@ -176,7 +176,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
         $this->assertSame('Selesai', $meeting->status);
         $this->assertSame('09:30', substr((string) $meeting->start_time, 0, 5));
         $this->assertSame('11:45', substr((string) $meeting->end_time, 0, 5));
-        $response->assertRedirect(route('meetings.show', $meeting->id));
+        $response->assertRedirect(route('minutes.show', $meeting->id));
 
         // Isi nomor surat, tempat pertemuan, & 6 poin manual -> simpan -> unduh PDF resmi
         $this->patch(route('meetings.update-minutes', $meeting->id), [
@@ -224,7 +224,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
         // 1. Menolak jika baik file maupun 6 poin sama sekali kosong
         $this->patch(route('meetings.update-minutes', $meeting->id), [
             'status' => 'Selesai',
-        ])->assertSessionHasErrors('minutes_attachment');
+        ])->assertSessionHasErrors('minutes_attachments');
 
         // 2. Hybrid mode: unggah file notulen sekaligus mengisi 6 poin manual
         $file = UploadedFile::fake()->create('risalah-hybrid.pdf', 320, 'application/pdf');
@@ -252,7 +252,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
         $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
     }
 
-    public function test_scheduled_completed_meeting_requires_manual_6_points_and_rejects_physical_file_upload(): void
+    public function test_scheduled_completed_meeting_supports_file_upload_primary_flow_and_optional_manual_notes(): void
     {
         Storage::fake('local');
 
@@ -274,22 +274,27 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
 
         $this->actingAs($auditor);
 
-        // 1. Menolak jika 6 poin kosong
+        // 1. Menolak jika baik file notulen maupun catatan manual sama sekali kosong
         $this->patch(route('meetings.update-minutes', $scheduledMeeting->id), [
             'status' => 'Selesai',
-        ])->assertSessionHasErrors('minutes_attendees');
+        ])->assertSessionHasErrors('minutes_attachments');
 
-        // 2. Menolak unggahan file fisik pada rapat terjadwal
+        // 2. Alur Utama SIAK: unggah berkas notulen fisik langsung pada rapat terjadwal selesai tanpa wajib isi 6 poin manual
         $this->post(route('meetings.update-minutes', $scheduledMeeting->id), [
             '_method' => 'PATCH',
-            'minutes_attachment' => UploadedFile::fake()->create('fisik.pdf', 150, 'application/pdf'),
-            'minutes_attendees' => 'Komisaris.',
+            'minutes_attachments' => [
+                UploadedFile::fake()->create('notulen_rapat_resmi.pdf', 150, 'application/pdf'),
+            ],
             'status' => 'Selesai',
-        ])->assertSessionHasErrors('minutes_attendees');
+        ])->assertRedirect(route('minutes.show', $scheduledMeeting->id));
 
-        // 3. Menyimpan catatan 6 poin manual berhasil & langsung bisa diunduh sebagai PDF
+        $scheduledMeeting->refresh();
+        $this->assertNotNull($scheduledMeeting->minutes_attachment_path);
+        Storage::disk('local')->assertExists($scheduledMeeting->minutes_attachment_path);
+
+        // 3. Catatan 6 poin manual opsional tetap dapat dilengkapi & dicetak ke PDF resmi
         $this->patch(route('meetings.update-minutes', $scheduledMeeting->id), [
-            'letter_number' => '099/DK-BSP/XII/2026',
+            'letter_number' => '099/KOM-BSP/XII/2026',
             'location' => 'Ruang Rapat Pedada Lt. 6',
             'minutes_attendees' => 'Komisaris dan Manajemen.',
             'minutes_decisions' => 'Hasil rapat disetujui bersama.',
@@ -297,7 +302,6 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
         ])->assertRedirect();
 
         $scheduledMeeting->refresh();
-        $this->assertNull($scheduledMeeting->minutes_attachment_path);
         $this->assertSame('Hasil rapat disetujui bersama.', $scheduledMeeting->minutes_decisions);
 
         $pdfRes = $this->get(route('meetings.pdf', $scheduledMeeting->id));
@@ -455,7 +459,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
             'title' => 'Percobaan Arsip Ilegal oleh Auditee',
             'meeting_date_start' => '2024-01-10',
             'meeting_type' => 'Rapat Komite Audit',
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'input_mode' => 'upload',
             'minutes_attachment' => UploadedFile::fake()->create('ilegal.pdf', 100, 'application/pdf'),
         ])->assertStatus(403);
@@ -589,7 +593,7 @@ class PastMeetingArchiveAndMinutesTest extends TestCase
             'title' => 'Arsip Rapat Lampau oleh PIC Berizin Khusus',
             'meeting_date_start' => '2024-05-10',
             'meeting_type' => 'Rapat Pleno Komisaris',
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'input_mode' => 'manual',
         ])->assertRedirect();
 

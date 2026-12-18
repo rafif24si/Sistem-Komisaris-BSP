@@ -45,6 +45,11 @@ class DemoDataSeeder extends Seeder
             ['is_active' => true]
         );
 
+        $persenUnitId = \App\Models\KpiUnit::where('name', 'Persen')->value('id');
+        $hariUnitId = \App\Models\KpiUnit::where('name', 'Hari')->value('id');
+        $biasaClassId = \App\Models\DocumentClassification::where('code', 'BIASA')->value('id');
+        $rahasiaClassId = \App\Models\DocumentClassification::where('code', 'RAHASIA')->value('id');
+
         // 1. Dokumen Master SOP Realistis
         $docs = [
             [
@@ -57,7 +62,8 @@ class DemoDataSeeder extends Seeder
                 'effective_date' => Carbon::now()->subMonths(3)->format('Y-m-d'),
                 'expired_date' => Carbon::now()->addYears(3)->format('Y-m-d'),
                 'control_status' => 'TERKENDALI',
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'file_path' => 'private/documents/sop-audit-wk-cpp.pdf',
             ],
             [
@@ -71,6 +77,7 @@ class DemoDataSeeder extends Seeder
                 'expired_date' => Carbon::now()->addYears(3)->format('Y-m-d'),
                 'control_status' => 'TERKENDALI',
                 'confidentiality' => 'Rahasia',
+                'classification_id' => $rahasiaClassId,
                 'file_path' => 'private/documents/manual-smap-bsp.pdf',
             ],
             [
@@ -84,6 +91,7 @@ class DemoDataSeeder extends Seeder
                 'expired_date' => Carbon::now()->addYears(3)->format('Y-m-d'),
                 'control_status' => 'TERKENDALI',
                 'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'file_path' => 'private/documents/wi-k3ll-gathering-station.pdf',
             ],
             [
@@ -96,7 +104,8 @@ class DemoDataSeeder extends Seeder
                 'effective_date' => Carbon::now()->subMonths(2)->format('Y-m-d'),
                 'expired_date' => Carbon::now()->addYears(3)->format('Y-m-d'),
                 'control_status' => 'TERKENDALI',
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'file_path' => 'private/documents/form-kka-scm.xlsx',
             ],
         ];
@@ -144,7 +153,8 @@ class DemoDataSeeder extends Seeder
                 'recipient_department_id' => $qhseDept->id,
                 'letter_date' => Carbon::today()->subDays(4)->format('Y-m-d'),
                 'received_date' => Carbon::today()->subDays(3)->format('Y-m-d'),
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'approval_status' => 'approved',
                 'approved_by' => $manager->id,
                 'followup_status' => 'in_progress',
@@ -158,14 +168,15 @@ class DemoDataSeeder extends Seeder
                 'letter_number' => '022/KOM-BSP/PA/X/2026',
                 'scope' => 'internal',
                 'direction' => 'outgoing',
-                'letter_type_code' => 'PA',
+                'letter_type_code' => 'SD',
                 'subject' => 'Pemberitahuan Pelaksanaan Evaluasi Kepatuhan Lingkungan dan K3LL Semester II',
                 'sender' => 'Komisaris PT Bumi Siak Pusako',
                 'recipient' => 'Kepala Departemen QHSE',
                 'recipient_department_id' => $qhseDept->id,
                 'letter_date' => Carbon::today()->subDays(2)->format('Y-m-d'),
                 'received_date' => Carbon::today()->subDay()->format('Y-m-d'),
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'approval_status' => 'approved',
                 'approved_by' => $manager->id,
                 'followup_status' => 'not_required',
@@ -184,7 +195,8 @@ class DemoDataSeeder extends Seeder
                 'recipient_department_id' => $opsDept->id,
                 'letter_date' => Carbon::today()->format('Y-m-d'),
                 'received_date' => null,
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Biasa',
+                'classification_id' => $biasaClassId,
                 'approval_status' => 'pending_approval',
                 'approved_by' => null,
                 'approval_notes' => null,
@@ -204,7 +216,8 @@ class DemoDataSeeder extends Seeder
                 'recipient_department_id' => $komisarisDept->id,
                 'letter_date' => Carbon::today()->subDay()->format('Y-m-d'),
                 'received_date' => Carbon::today()->format('Y-m-d'),
-                'confidentiality' => 'Sangat Rahasia',
+                'confidentiality' => 'Rahasia',
+                'classification_id' => $rahasiaClassId,
                 'approval_status' => 'approved',
                 'approved_by' => $manager->id,
                 'followup_status' => 'completed',
@@ -230,7 +243,7 @@ class DemoDataSeeder extends Seeder
                 [
                     'from_user_id' => $manager->id,
                     'instruction' => 'Untuk Ditindaklanjuti',
-                    'urgency' => 'Rahasia',
+                    'urgency' => 'Segera',
                     'notes' => 'Harap segera lakukan rekonsiliasi data lifting dengan Tim Operasi dan Keuangan. Siapkan draf tanggapan resmi sebelum batas waktu.',
                     'due_date' => Carbon::today()->addDays(3)->format('Y-m-d'),
                     'status' => 'in_progress',
@@ -301,7 +314,7 @@ class DemoDataSeeder extends Seeder
                 'discussion_points' => 'Pemaparan draf evaluasi terkait waktu tunggu suku cadang rig pengeboran dan kepatuhan pembayaran termin vendor kontraktor.',
                 'decisions' => "1. Manajemen Operasi menerima draf rekomendasi Komisaris.\n2. Departemen Operasi akan menyerahkan matriks tanggapan manajemen dalam tempo 14 hari kalender.\n3. Sekretariat Komisaris akan memantau pelaksanaan perbaikan berkala.",
                 'status' => 'Terjadwal',
-                'confidentiality' => 'Rahasia',
+                'confidentiality' => 'Terbatas',
             ],
             [
                 'created_by' => $manager->id,
@@ -318,7 +331,7 @@ class DemoDataSeeder extends Seeder
                 'discussion_points' => 'Monitoring penyelesaian program pengawasan tahunan dan penutupan rekomendasi sebelumnya.',
                 'decisions' => 'Fokus penuntasan program pengawasan tahunan mencapai 95% sebelum akhir November 2026.',
                 'status' => 'Terjadwal',
-                'confidentiality' => 'Biasa',
+                'confidentiality' => 'Umum',
             ],
         ];
 
@@ -382,8 +395,9 @@ class DemoDataSeeder extends Seeder
                 'target_value' => 100.0,
                 'realization_value' => 85.0,
                 'unit' => '%',
+                'kpi_unit_id' => $persenUnitId,
                 'kpi_period_id' => $period2026->id,
-                'polarity' => 'positive',
+                'polarity' => 'negative',
                 'status' => 'Dalam Proses',
                 'notes' => 'Dari 20 agenda pengawasan reguler tahun 2026, sebanyak 17 agenda telah selesai dilaksanakan.',
                 'order_index' => 1,
@@ -396,8 +410,9 @@ class DemoDataSeeder extends Seeder
                 'target_value' => 90.0,
                 'realization_value' => 82.5,
                 'unit' => '%',
+                'kpi_unit_id' => $persenUnitId,
                 'kpi_period_id' => $period2026->id,
-                'polarity' => 'positive',
+                'polarity' => 'negative',
                 'status' => 'Dalam Proses',
                 'notes' => 'Departemen Operasi dan QHSE telah menindaklanjuti 33 dari total 40 rekomendasi pengawasan.',
                 'order_index' => 2,
@@ -408,12 +423,13 @@ class DemoDataSeeder extends Seeder
                 'title' => 'Kecepatan Penerbitan Laporan Hasil Evaluasi',
                 'category' => 'Administrasi & Pelaporan',
                 'target_value' => 14.0,
-                'realization_value' => 12.0,
+                'realization_value' => 14.0,
                 'unit' => 'Hari',
+                'kpi_unit_id' => $hariUnitId,
                 'kpi_period_id' => $period2026->id,
-                'polarity' => 'negative',
+                'polarity' => 'positive',
                 'status' => 'Tercapai',
-                'notes' => 'Rata-rata waktu penyelesaian laporan final setelah exit meeting tercapai dalam 12 hari kalender.',
+                'notes' => 'Rata-rata waktu penyelesaian laporan final setelah exit meeting tercapai sesuai target 14 hari kalender.',
                 'order_index' => 3,
                 'created_by' => $manager->id,
                 'updated_by' => $manager->id,
@@ -424,6 +440,7 @@ class DemoDataSeeder extends Seeder
                 'target_value' => 100.0,
                 'realization_value' => 100.0,
                 'unit' => '%',
+                'kpi_unit_id' => $persenUnitId,
                 'kpi_period_id' => $period2026->id,
                 'polarity' => 'positive',
                 'status' => 'Tercapai',

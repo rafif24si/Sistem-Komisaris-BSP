@@ -417,10 +417,10 @@ class PermissionDrivenRbacTest extends TestCase
                 'direction' => 'outgoing',
                 'letter_type_code' => 'ST',
                 'subject' => 'Surat Pengujian Approval Komisaris',
-                'sender' => 'Auditor',
-                'recipient' => 'SKK Migas',
+                'recipient_institution' => 'SKK Migas Perwakilan Sumbagut',
+                'recipient' => 'Kepala Perwakilan SKK Migas',
                 'letter_date' => '2026-12-06',
-                'confidentiality' => 'Terbatas',
+                'confidentiality' => 'Rahasia',
                 'file' => UploadedFile::fake()->create('konsep_surat.pdf', 100, 'application/pdf'),
             ])
             ->assertRedirect(route('letters.external'));

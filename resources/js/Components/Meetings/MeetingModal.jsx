@@ -6,8 +6,11 @@ import TextInput from '@/Components/TextInput';
 import MeetingInviteesSection from '@/Components/Meetings/MeetingInviteesSection';
 import MeetingModeLocationSection from '@/Components/Meetings/MeetingModeLocationSection';
 import MeetingDateTimeSection from '@/Components/Meetings/MeetingDateTimeSection';
+import MultiFileUpload from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X, Calendar } from 'lucide-react';
+
+const EXTENDED_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.odt,.ods,.odp,.jpg,.jpeg,.png,.webp,.zip';
 
 export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers = [], employees = [], meetingTypes = [], meetingRooms = [], meetingPlatforms = [] }) {
     const isEdit = !!meeting;
@@ -29,9 +32,10 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
         end_time: '11:00',
         location: '',
         invitees: [],
-        confidentiality: 'Terbatas',
+        confidentiality: 'Umum',
         status: 'Terjadwal',
-        attachment: null,
+        attachments: [],
+        remove_attachment_ids: [],
         is_resend_email: true,
     });
 
@@ -52,9 +56,10 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
                 end_time: meeting.end_time || '',
                 location: meeting.location || '',
                 invitees: Array.isArray(meeting.invitees) ? meeting.invitees : [],
-                confidentiality: meeting.confidentiality || 'Terbatas',
+                confidentiality: meeting.confidentiality === 'Terbatas' ? 'Terbatas' : 'Umum',
                 status: meeting.status || 'Terjadwal',
-                attachment: null,
+                attachments: [],
+                remove_attachment_ids: [],
                 is_resend_email: true,
             });
         } else {
@@ -73,9 +78,10 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
                 end_time: '11:00',
                 location: defaultRoom,
                 invitees: [],
-                confidentiality: 'Terbatas',
+                confidentiality: 'Umum',
                 status: 'Terjadwal',
-                attachment: null,
+                attachments: [],
+                remove_attachment_ids: [],
                 is_resend_email: true,
             });
         }
@@ -83,8 +89,7 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
 
     if (!isOpen) return null;
 
-    const inviteeError = errors.invitees
-        || Object.entries(errors).find(([key]) => key.startsWith('invitees.'))?.[1];
+    const inviteeError = errors.invitees || Object.entries(errors).find(([k]) => k.startsWith('invitees.'))?.[1];
 
     const handleModeChange = (newMode) => {
         if (newMode === 'Offline') {
@@ -104,20 +109,20 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
         }
     };
 
-    const addInvitee = (name) => {
-        if (!name || data.invitees.includes(name)) return;
-        setData('invitees', [...data.invitees, name]);
+    const toggleRemoveExisting = (attId) => {
+        const current = data.remove_attachment_ids || [];
+        setData('remove_attachment_ids', current.includes(attId) ? current.filter((id) => id !== attId) : [...current, attId]);
     };
+
+    const addInvitee = (name) => { if (name && !data.invitees.includes(name)) setData('invitees', [...data.invitees, name]); };
     const removeInvitee = (index) => setData('invitees', data.invitees.filter((_, i) => i !== index));
 
     const submit = (e) => {
         e.preventDefault();
         const url = isEdit ? route('meetings.update', meeting.id) : route('meetings.store');
         post(url, {
-            onSuccess: () => {
-                reset();
-                onClose();
-            },
+            forceFormData: true,
+            onSuccess: () => { reset(); onClose(); },
         });
     };
 
@@ -127,9 +132,7 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
                 <div className="flex items-center justify-between border-b border-gray-100 bg-[#194f2b] px-6 py-4 text-white">
                     <div className="flex items-center space-x-2">
                         <Calendar className="h-5 w-5 text-emerald-300" />
-                        <h3 className="text-base font-bold">
-                            {isEdit ? 'Ubah Agenda Rapat' : 'Jadwalkan Agenda Rapat Baru'}
-                        </h3>
+                        <h3 className="text-base font-bold">{isEdit ? 'Ubah Agenda Rapat' : 'Jadwalkan Agenda Rapat Baru'}</h3>
                     </div>
                     <button type="button" onClick={onClose} className="rounded-lg p-1 text-emerald-200 hover:bg-white/10">
                         <X className="h-5 w-5" />
@@ -181,64 +184,34 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
 
                     <MeetingDateTimeSection data={data} setData={setData} errors={errors} isEdit={isEdit} />
 
-                    <MeetingInviteesSection
-                        allUsers={allUsers}
-                        employees={employees}
-                        invitees={data.invitees}
-                        addInvitee={addInvitee}
-                        removeInvitee={removeInvitee}
-                        error={inviteeError}
-                    />
+                    <MeetingInviteesSection allUsers={allUsers} employees={employees} invitees={data.invitees} addInvitee={addInvitee} removeInvitee={removeInvitee} error={inviteeError} />
 
-                    <div>
-                        <InputLabel htmlFor="attachment" value="Lampiran Materi / Absensi Rapat (Maks. 10MB)" />
-                        <input
-                            id="attachment"
-                            type="file"
-                            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png"
-                            onChange={(e) => setData('attachment', e.target.files[0])}
-                            className="mt-1 block w-full text-xs text-slate-500 file:me-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
-                        />
-                        <InputError message={errors.attachment} className="mt-1" />
-                    </div>
+                    <MultiFileUpload
+                        label="Lampiran Undangan / Materi Rapat (Opsional — Dapat Beberapa File)"
+                        files={data.attachments}
+                        onChange={(files) => setData('attachments', files)}
+                        existingAttachments={isEdit ? (meeting?.attachments || []) : []}
+                        removedIds={data.remove_attachment_ids}
+                        onToggleRemoveExisting={toggleRemoveExisting}
+                        accept={EXTENDED_ACCEPT}
+                        helperText="Format aman: PDF, Word, Excel, PowerPoint, TXT, Gambar, ZIP. Maks. 10MB per file."
+                        error={errors.attachments || errors['attachments.0'] || errors.attachment}
+                    />
 
                     {isEdit && (
                         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 flex items-center justify-between">
                             <label className="flex items-center space-x-2.5 cursor-pointer select-none">
-                                <input
-                                    type="checkbox"
-                                    checked={data.is_resend_email}
-                                    onChange={(e) => setData('is_resend_email', e.target.checked)}
-                                    className="rounded border-amber-300 text-emerald-700 shadow-sm focus:ring-emerald-600 h-4 w-4"
-                                />
-                                <span className="text-xs font-semibold text-amber-950">
-                                    Kirim ulang notifikasi email revisi ke peserta
-                                </span>
+                                <input type="checkbox" checked={data.is_resend_email} onChange={(e) => setData('is_resend_email', e.target.checked)} className="rounded border-amber-300 text-emerald-700 h-4 w-4" />
+                                <span className="text-xs font-semibold text-amber-950">Kirim ulang notifikasi email revisi ke peserta</span>
                             </label>
-                            <span className="text-[11px] text-amber-800/80 hidden sm:inline">
-                                {data.invitees.length} Peserta Terdaftar
-                            </span>
+                            <span className="text-[11px] text-amber-800/80 hidden sm:inline">{data.invitees.length} Peserta</span>
                         </div>
                     )}
 
                     <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="rounded-lg bg-[#194f2b] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#123b20] disabled:opacity-75"
-                        >
-                            {processing
-                                ? 'Memproses...'
-                                : isEdit
-                                    ? (data.is_resend_email ? 'Simpan Perubahan & Kirim Ulang' : 'Simpan Perubahan')
-                                    : 'Jadwalkan Rapat'}
+                        <button type="button" onClick={onClose} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                        <button type="submit" disabled={processing} className="rounded-lg bg-[#194f2b] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#123b20] disabled:opacity-75">
+                            {processing ? 'Memproses...' : isEdit ? (data.is_resend_email ? 'Simpan Perubahan & Kirim Ulang' : 'Simpan Perubahan') : 'Jadwalkan Rapat'}
                         </button>
                     </div>
                 </form>

@@ -137,7 +137,7 @@
                 <img src="{{ $message->embed(public_path('images/logo.png')) }}" alt="Logo PT Bumi Siak Pusako" />
             @endif
             <h1>PT BUMI SIAK PUSAKO</h1>
-            <p>Komisaris &bull; Sistem Integrasi Komisaris</p>
+            <p>Komisaris &bull; SIAK (Sistem Informasi Administrasi Komisaris)</p>
         </div>
 
         <!-- Main Content -->
@@ -272,7 +272,7 @@
             Gedung Surya Dumai Lt. 4, 6 & 8, Jl. Jend. Sudirman No. 395, Pekanbaru, Riau 28116<br>
             Telp: (62-761) 855-764 &bull; Email: helpdesk@bsp.co.id &bull; Website: https://www.bsp.co.id<br>
             <span style="font-size: 10px; color: #94a3b8; display: block; margin-top: 8px;">
-                Email ini dibuat dan dikirim secara otomatis oleh Sistem Integrasi Komisaris PT Bumi Siak Pusako. Mohon tidak membalas langsung ke alamat ini.
+                Email ini dibuat dan dikirim secara otomatis oleh SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako. Mohon tidak membalas langsung ke alamat ini.
             </span>
         </div>
     </div>

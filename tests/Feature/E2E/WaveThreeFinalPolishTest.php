@@ -249,7 +249,7 @@ class WaveThreeFinalPolishTest extends TestCase
             'meeting_mode' => 'Online',
             'platform' => 'Zoom Meeting',
             'location' => 'https://zoom.us/j/123456',
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'input_mode' => 'manual',
         ])->assertRedirect();
 

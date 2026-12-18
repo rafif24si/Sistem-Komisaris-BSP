@@ -1,5 +1,5 @@
 /**
- * Date and time formatting utility functions for Sistem Integrasi Komisaris PT Bumi Siak Pusako.
+ * Date and time formatting utility functions for SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako.
  */
 
 /**

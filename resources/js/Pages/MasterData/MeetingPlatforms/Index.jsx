@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
 import Pagination from '@/Components/Pagination';
+import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MeetingPlatformModal from '@/Components/MasterData/MeetingPlatformModal';
 import { Plus, Search, Edit, Trash2, Video, CheckCircle2, XCircle } from 'lucide-react';
 
@@ -44,7 +45,8 @@ export default function Index({ meetingPlatforms, filters }) {
                 </div>
             }
         >
-            <Head title="Master Platform Rapat - Komisaris PT BSP" />
+            <Head title="Master Platform Rapat - SIAK PT BSP" />
+            <MasterTabNav group="rapat" />
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
                 <div className="relative max-w-md">

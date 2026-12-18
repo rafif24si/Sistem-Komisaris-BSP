@@ -6,9 +6,9 @@ import DataTable from '@/Components/Common/DataTable';
 import DocumentModal from '@/Components/Documents/DocumentModal';
 import DocumentDetailModal from '@/Components/Documents/DocumentDetailModal';
 import DocumentTableRow from '@/Components/Documents/DocumentTableRow';
-import { Plus, FileText } from 'lucide-react';
+import { Plus, FileText, Info } from 'lucide-react';
 
-export default function Index({ documents, departments = [], documentTypes = [], availableYears = [], filters = {} }) {
+export default function Index({ documents, departments = [], documentTypes = [], classifications = [], documentStatuses = [], availableYears = [], filters = {} }) {
     const { permissions = [] } = usePage().props.auth;
     const canCreate = permissions.includes('create_sop');
     const canEdit = permissions.includes('update_sop');
@@ -21,9 +21,11 @@ export default function Index({ documents, departments = [], documentTypes = [],
     const [yearFilter, setYearFilter] = useState(filters.year || '');
     const [deptFilter, setDeptFilter] = useState(filters.department_id || '');
     const [typeFilter, setTypeFilter] = useState(filters.document_type_id || filters.document_type || '');
+    const [confFilter, setConfFilter] = useState(filters.confidentiality || '');
 
     const activeTab = filters.tab || 'active';
-    const hasActiveFilters = Boolean(search || yearFilter || deptFilter || typeFilter);
+    const hasActiveFilters = Boolean(search || yearFilter || deptFilter || typeFilter || confFilter);
+    const classificationOptions = classifications.length > 0 ? classifications : [{ name: 'Biasa' }, { name: 'Rahasia' }];
 
     const buildCleanParams = (overrides = {}) => {
         const raw = {
@@ -32,6 +34,7 @@ export default function Index({ documents, departments = [], documentTypes = [],
             year: yearFilter,
             department_id: deptFilter,
             document_type_id: typeFilter,
+            confidentiality: confFilter,
             ...overrides,
         };
         return Object.fromEntries(
@@ -48,16 +51,13 @@ export default function Index({ documents, departments = [], documentTypes = [],
         setYearFilter('');
         setDeptFilter('');
         setTypeFilter('');
+        setConfFilter('');
         router.get(route('documents.index'), { tab: activeTab }, { preserveState: true, replace: true });
     };
 
     const handleTabChange = (tabName) => {
         setYearFilter('');
-        router.get(
-            route('documents.index'),
-            buildCleanParams({ tab: tabName, year: '' }),
-            { preserveState: true, replace: true }
-        );
+        router.get(route('documents.index'), buildCleanParams({ tab: tabName, year: '' }), { preserveState: true, replace: true });
     };
 
     const handleDelete = (doc) => {
@@ -72,7 +72,7 @@ export default function Index({ documents, departments = [], documentTypes = [],
         { key: 'title', label: 'Judul Dokumen' },
         { key: 'dept_type', label: 'Departemen & Tipe' },
         { key: 'confidentiality', label: 'Kerahasiaan' },
-        { key: 'status', label: 'Status' },
+        { key: 'status', label: 'Kelayakan / Status' },
     ];
 
     return (
@@ -80,8 +80,10 @@ export default function Index({ documents, departments = [], documentTypes = [],
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Dokumen Master SOP & Pedoman</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Lemari digital manual, SOP, work instruction, dan formulir terstandarisasi PT BSP</p>
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Dokumen Master SOP &amp; Pedoman</h2>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                            Penyimpanan khusus SOP Komisaris, format surat resmi, dan aturan/pedoman kerja PT Bumi Siak Pusako
+                        </p>
                     </div>
                     {canCreate && (
                         <button
@@ -95,32 +97,39 @@ export default function Index({ documents, departments = [], documentTypes = [],
                 </div>
             }
         >
-            <Head title="Dokumen Master SOP - Komisaris PT BSP" />
+            <Head title="Dokumen Master SOP - SIAK PT BSP" />
+
+            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex items-start gap-2.5 text-xs text-emerald-900">
+                <Info className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                <p>
+                    <strong>Cakupan Modul:</strong> Halaman ini khusus menyimpan <strong>SOP Komisaris, format/template surat resmi, serta aturan &amp; pedoman kerja</strong> — <em>bukan</em> tempat pengarsipan surat-menyurat harian.
+                </p>
+            </div>
 
             <div className="border-b border-gray-200 mb-6 bg-white rounded-t-xl px-4 pt-2 shadow-sm">
                 <nav className="flex space-x-6 overflow-x-auto">
                     <button
                         type="button"
                         onClick={() => handleTabChange('active')}
-                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap focus:outline-none transition-colors ${
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap ${
                             activeTab === 'active' ? 'border-emerald-700 text-emerald-800' : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                     >
-                        Dokumen Terkendali (Aktif)
+                        Berlaku (Aktif)
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('expired')}
-                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap focus:outline-none transition-colors ${
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap ${
                             activeTab === 'expired' ? 'border-red-600 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                     >
-                        Arsip Kadaluarsa (Retensi 3 Thn)
+                        Tidak Berlaku / Arsip (Retensi 3 Thn)
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('all')}
-                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap focus:outline-none transition-colors ${
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap ${
                             activeTab === 'all' ? 'border-gray-800 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'
                         }`}
                     >
@@ -137,34 +146,24 @@ export default function Index({ documents, departments = [], documentTypes = [],
                 hasActiveFilters={hasActiveFilters}
                 onReset={handleReset}
             >
-                <FilterSelect
-                    value={yearFilter}
-                    onChange={(e) => { setYearFilter(e.target.value); handleFilterChange({ year: e.target.value }); }}
-                >
+                <FilterSelect value={yearFilter} onChange={(e) => { setYearFilter(e.target.value); handleFilterChange({ year: e.target.value }); }}>
                     <option value="">Semua Tahun</option>
-                    {availableYears.map((yr) => (
-                        <option key={yr} value={yr}>Tahun {yr}</option>
-                    ))}
+                    {availableYears.map((yr) => <option key={yr} value={yr}>Tahun {yr}</option>)}
                 </FilterSelect>
 
-                <FilterSelect
-                    value={deptFilter}
-                    onChange={(e) => { setDeptFilter(e.target.value); handleFilterChange({ department_id: e.target.value }); }}
-                >
+                <FilterSelect value={deptFilter} onChange={(e) => { setDeptFilter(e.target.value); handleFilterChange({ department_id: e.target.value }); }}>
                     <option value="">Semua Departemen</option>
-                    {departments.map((d) => (
-                        <option key={d.id} value={d.id}>{d.code} - {d.name}</option>
-                    ))}
+                    {departments.map((d) => <option key={d.id} value={d.id}>{d.code} - {d.name}</option>)}
                 </FilterSelect>
 
-                <FilterSelect
-                    value={typeFilter}
-                    onChange={(e) => { setTypeFilter(e.target.value); handleFilterChange({ document_type_id: e.target.value }); }}
-                >
+                <FilterSelect value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); handleFilterChange({ document_type_id: e.target.value }); }}>
                     <option value="">Semua Tipe Dokumen</option>
-                    {documentTypes.map((t) => (
-                        <option key={t.id} value={t.id}>{t.code} - {t.name}</option>
-                    ))}
+                    {documentTypes.map((t) => <option key={t.id} value={t.id}>{t.code} - {t.name}</option>)}
+                </FilterSelect>
+
+                <FilterSelect value={confFilter} onChange={(e) => { setConfFilter(e.target.value); handleFilterChange({ confidentiality: e.target.value }); }}>
+                    <option value="">Semua Kerahasiaan</option>
+                    {classificationOptions.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </FilterSelect>
             </FilterBar>
 
@@ -194,6 +193,8 @@ export default function Index({ documents, departments = [], documentTypes = [],
                 document={selectedDoc}
                 departments={departments}
                 documentTypes={documentTypes}
+                classifications={classifications}
+                documentStatuses={documentStatuses}
             />
 
             <DocumentDetailModal

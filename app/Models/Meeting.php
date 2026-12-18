@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Meeting extends Model
@@ -114,6 +115,11 @@ class Meeting extends Model
         return $this->hasMany(MeetingAttendance::class);
     }
 
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(FileAttachment::class, 'attachable')->latest('id');
+    }
+
     /**
      * Check whether the user holds internal Komisaris / Sekretariat access
      * (Super Admin, Komisaris, Komite Audit, Manager, Staf Sekretariat, or active PJS).
@@ -183,11 +189,11 @@ class Meeting extends Model
             return true;
         }
 
-        if ($this->confidentiality === 'Rahasia') {
+        if (in_array(strtolower((string) $this->confidentiality), ['rahasia', 'sangat rahasia'], true)) {
             return false;
         }
 
-        if ($this->confidentiality === 'Biasa') {
+        if (in_array(strtolower((string) $this->confidentiality), ['biasa', 'umum'], true)) {
             return true;
         }
 
@@ -210,8 +216,8 @@ class Meeting extends Model
         $userEmails = self::collectUserEmails($user);
 
         return $query->where(function (Builder $outer) use ($user, $userEmails) {
-            // 1. Biasa: terbuka untuk seluruh departemen / PIC
-            $outer->where('confidentiality', 'Biasa')
+            // 1. Umum / Biasa: terbuka untuk seluruh departemen / PIC
+            $outer->whereIn('confidentiality', ['Umum', 'Biasa'])
                 // 2. Terbatas: hanya dapat diakses jika pembuat atau terdaftar di undangan / RSVP
                 ->orWhere(function (Builder $limited) use ($user, $userEmails) {
                     $limited->where('confidentiality', 'Terbatas')
@@ -230,7 +236,7 @@ class Meeting extends Model
                             }
                         });
                 });
-            // 3. Rahasia: tidak ditampilkan bagi non-internal (auditee)
+            // 3. Rahasia (legacy): tidak ditampilkan bagi non-internal (auditee)
         });
     }
 }

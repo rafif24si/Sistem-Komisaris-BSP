@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard, FileText, Mail, Send, CheckSquare, Calendar, History,
-    Users, Building2, DoorClosed, Video, Target, UserCheck, CalendarRange, Layers,
-    Settings, ChevronDown, ShieldCheck, Shield, X, Search, FileCheck2
+    Users, Building2, Target, Layers, Settings, ChevronDown, X, Search, FileCheck2
 } from 'lucide-react';
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -22,26 +21,73 @@ export default function Sidebar({ isOpen, onClose }) {
         { name: 'Surat Eksternal', href: route('letters.external'), icon: Send, active: url.startsWith('/letters/external'), permission: 'read_letters_external' },
         { name: 'Lembar Disposisi', href: route('dispositions.index'), icon: CheckSquare, active: url.startsWith('/dispositions'), permission: 'read_disposition' },
         { name: 'Manajemen Rapat', href: route('meetings.index'), icon: Calendar, active: url.startsWith('/meetings') && !isPastArchiveDetail, permission: 'read_meeting' },
-        { name: 'E-Notulen', href: route('minutes.index'), icon: FileCheck2, active: url.startsWith('/minutes') || isPastArchiveDetail, permission: 'read_minutes' },
+        { name: 'e-Notulen', href: route('minutes.index'), icon: FileCheck2, active: url.startsWith('/minutes') || isPastArchiveDetail, permission: 'read_minutes' },
         ...(!isSuperAdmin && permissions.includes('read_activity_log')
             ? [{ name: 'Log Aktivitas', href: route('activity-logs.index'), icon: History, active: url.startsWith('/activity-logs') }]
             : []),
     ].filter((item) => hasPerm(item.permission));
 
     const adminNavItems = [
-        { name: 'Kelola Pengguna', href: route('users.index'), icon: Users, active: url.startsWith('/users') },
-        { name: 'Hak Akses & PJS', href: route('permissions.index'), icon: ShieldCheck, active: url.startsWith('/permissions') },
-        { name: 'Data Master Peran (Role)', href: route('master-roles.index'), icon: Shield, active: url.startsWith('/master-roles') },
-        { name: 'Data Master Departemen', href: route('departments.index'), icon: Building2, active: url.startsWith('/departments') },
-        { name: 'Data Master Pegawai', href: route('employees.index'), icon: UserCheck, active: url.startsWith('/employees') },
-        { name: 'Data Master Tipe Dokumen', href: route('document-types.index'), icon: Layers, active: url.startsWith('/document-types') },
-        { name: 'Data Master Jenis Rapat', href: route('meeting-types.index'), icon: Calendar, active: url.startsWith('/meeting-types') },
-        { name: 'Data Master Ruang Rapat', href: route('meeting-rooms.index'), icon: DoorClosed, active: url.startsWith('/meeting-rooms') },
-        { name: 'Data Master Platform Rapat', href: route('meeting-platforms.index'), icon: Video, active: url.startsWith('/meeting-platforms') },
-        { name: 'Data Master Kategori KPI', href: route('kpi-categories.index'), icon: Target, active: url.startsWith('/kpi-categories') },
-        { name: 'Data Master Periode KPI', href: route('kpi-periods.index'), icon: CalendarRange, active: url.startsWith('/kpi-periods') },
-        { name: 'Data Master Instruksi Disposisi', href: route('disposition-instructions.index'), icon: CheckSquare, active: url.startsWith('/disposition-instructions') },
-        { name: 'Log Aktivitas (Audit Trail)', href: route('activity-logs.index'), icon: History, active: url.startsWith('/activity-logs') },
+        {
+            name: 'Kelola Pengguna dan Akses',
+            href: route('users.index'),
+            icon: Users,
+            active: url.startsWith('/users') || url.startsWith('/permissions'),
+            keywords: 'user akun hak akses rbac pjs',
+        },
+        {
+            name: 'Master Organisasi & SDM',
+            href: route('departments.index'),
+            icon: Building2,
+            active: url.startsWith('/departments') || url.startsWith('/employees') || url.startsWith('/master-roles'),
+            subItems: [
+                { label: 'Departemen', href: route('departments.index') },
+                { label: 'Pegawai', href: route('employees.index') },
+                { label: 'Peran (Role)', href: route('master-roles.index') },
+            ],
+        },
+        {
+            name: 'Master Persuratan & Dokumen',
+            href: route('letter-types.index'),
+            icon: Layers,
+            active: url.startsWith('/letter-types') || url.startsWith('/document-types') || url.startsWith('/document-statuses') || url.startsWith('/document-classifications') || url.startsWith('/disposition-instructions'),
+            subItems: [
+                { label: 'Jenis Surat', href: route('letter-types.index') },
+                { label: 'Tipe Dokumen', href: route('document-types.index') },
+                { label: 'Status Kelayakan', href: route('document-statuses.index') },
+                { label: 'Status & Kerahasiaan', href: route('document-classifications.index') },
+                { label: 'Instruksi Disposisi', href: route('disposition-instructions.index') },
+            ],
+        },
+        {
+            name: 'Master Rapat',
+            href: route('meeting-types.index'),
+            icon: Calendar,
+            active: url.startsWith('/meeting-types') || url.startsWith('/meeting-rooms') || url.startsWith('/meeting-platforms'),
+            subItems: [
+                { label: 'Jenis Rapat', href: route('meeting-types.index') },
+                { label: 'Ruang Rapat', href: route('meeting-rooms.index') },
+                { label: 'Platform Rapat', href: route('meeting-platforms.index') },
+            ],
+        },
+        {
+            name: 'Master KPI',
+            href: route('kpi-categories.index'),
+            icon: Target,
+            active: url.startsWith('/kpi-categories') || url.startsWith('/kpi-periods') || url.startsWith('/kpi-units'),
+            subItems: [
+                { label: 'Kategori KPI', href: route('kpi-categories.index') },
+                { label: 'Periode KPI', href: route('kpi-periods.index') },
+                { label: 'Satuan Ukur', href: route('kpi-units.index') },
+            ],
+        },
+        {
+            name: 'Log Aktivitas (Audit Trail)',
+            href: route('activity-logs.index'),
+            icon: History,
+            active: url.startsWith('/activity-logs'),
+            keywords: 'audit trail riwayat log',
+        },
     ];
 
     const isAnyAdminActive = adminNavItems.some((item) => item.active);
@@ -49,7 +95,13 @@ export default function Sidebar({ isOpen, onClose }) {
 
     const q = searchQuery.toLowerCase().trim();
     const visibleNavItems = navItems.filter((i) => i.name.toLowerCase().includes(q));
-    const visibleAdminNavItems = adminNavItems.filter((i) => i.name.toLowerCase().includes(q));
+    const visibleAdminNavItems = adminNavItems.filter((item) => {
+        if (!q) return true;
+        const nameMatch = item.name.toLowerCase().includes(q);
+        const keywordMatch = (item.keywords || '').toLowerCase().includes(q);
+        const subMatch = (item.subItems || []).some((sub) => sub.label.toLowerCase().includes(q));
+        return nameMatch || keywordMatch || subMatch;
+    });
     const showAdminSection = isSuperAdmin && (isAdminOpen || (q.length > 0 && visibleAdminNavItems.length > 0));
 
     return (
@@ -129,15 +181,37 @@ export default function Sidebar({ isOpen, onClose }) {
                                 <div className="space-y-1 pl-3 border-l-2 border-white/15 ml-4 my-1">
                                     {visibleAdminNavItems.map((adminItem) => {
                                         const AdminIcon = adminItem.icon;
+                                        const subItems = adminItem.subItems || [];
+                                        const tooltipText = subItems.length > 0
+                                            ? `Berisi ${subItems.length} Data Master: ${subItems.map((s) => s.label).join(', ')}`
+                                            : adminItem.name;
+                                        const matchedSubs = q
+                                            ? subItems.filter((s) => s.label.toLowerCase().includes(q))
+                                            : [];
                                         return (
-                                            <Link
-                                                key={adminItem.name}
-                                                href={adminItem.href}
-                                                className={`group flex items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${adminItem.active ? 'bg-[#246b3c] text-white shadow-xs font-semibold' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'}`}
-                                            >
-                                                <AdminIcon className={`me-2.5 h-3.5 w-3.5 flex-shrink-0 transition-colors ${adminItem.active ? 'text-emerald-300' : 'text-emerald-200/70 group-hover:text-emerald-200'}`} />
-                                                <span>{adminItem.name}</span>
-                                            </Link>
+                                            <div key={adminItem.name}>
+                                                <Link
+                                                    href={adminItem.href}
+                                                    title={tooltipText}
+                                                    className={`group flex items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${adminItem.active ? 'bg-[#246b3c] text-white shadow-xs font-semibold' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'}`}
+                                                >
+                                                    <AdminIcon className={`me-2.5 h-3.5 w-3.5 flex-shrink-0 transition-colors ${adminItem.active ? 'text-emerald-300' : 'text-emerald-200/70 group-hover:text-emerald-200'}`} />
+                                                    <span className="truncate">{adminItem.name}</span>
+                                                </Link>
+                                                {matchedSubs.length > 0 && (
+                                                    <div className="mt-1 ml-5 pl-2.5 border-l border-white/15 space-y-0.5">
+                                                        {matchedSubs.map((sub) => (
+                                                            <Link
+                                                                key={sub.label}
+                                                                href={sub.href}
+                                                                className="block rounded px-2 py-1 text-[11px] text-emerald-200/90 hover:bg-white/10 hover:text-white transition-colors"
+                                                            >
+                                                                ↳ {sub.label}
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
                                         );
                                     })}
                                 </div>

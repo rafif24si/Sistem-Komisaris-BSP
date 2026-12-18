@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Meeting;
+use App\Services\AttachmentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -53,8 +54,12 @@ class MeetingMinutesRequest extends FormRequest
             'discussion_points' => ['nullable', 'string'],
             'decisions' => ['nullable', 'string'],
             'status' => ['nullable', Rule::in(['Terjadwal', 'Selesai', 'Dibatalkan'])],
-            'minutes_attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+            'minutes_attachment' => ['nullable', 'file', 'max:10240', AttachmentService::safeFileRule(true)],
+            'minutes_attachments' => ['nullable', 'array', 'max:15'],
+            'minutes_attachments.*' => ['file', 'max:10240', AttachmentService::safeFileRule(true)],
             'remove_minutes_attachment' => ['nullable', 'boolean'],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => ['integer'],
         ];
     }
 
@@ -72,19 +77,18 @@ class MeetingMinutesRequest extends FormRequest
                 );
             }
 
-            $hasNewFile = $this->hasFile('minutes_attachment');
-            $hasExistingFile = ! empty($meeting?->minutes_attachment_path)
-                && ! $this->boolean('remove_minutes_attachment');
+            $hasNewFiles = $this->hasFile('minutes_attachment') || $this->hasFile('minutes_attachments');
+            $removeIds = array_map('intval', (array) $this->input('remove_attachment_ids', []));
+            $existingAttachmentCount = $meeting
+                ? $meeting->attachments()->whereNotIn('id', $removeIds)->count()
+                : 0;
+            $hasExistingFile = $existingAttachmentCount > 0
+                || (! empty($meeting?->minutes_attachment_path) && ! $this->boolean('remove_minutes_attachment'));
 
             $manualFields = [
-                'minutes_attendees',
-                'minutes_basis',
-                'minutes_opening',
-                'minutes_directions',
-                'minutes_responses',
-                'minutes_decisions',
+                'minutes_attendees', 'minutes_basis', 'minutes_opening',
+                'minutes_directions', 'minutes_responses', 'minutes_decisions',
             ];
-
             $hasManualContent = false;
             foreach ($manualFields as $field) {
                 if (trim((string) $this->input($field, '')) !== '') {
@@ -92,7 +96,6 @@ class MeetingMinutesRequest extends FormRequest
                     break;
                 }
             }
-
             if (! $hasManualContent && is_array($this->input('additional_minutes_points'))) {
                 foreach ($this->input('additional_minutes_points') as $extraPoint) {
                     if (is_array($extraPoint) && trim((string) ($extraPoint['content'] ?? '')) !== '') {
@@ -102,22 +105,10 @@ class MeetingMinutesRequest extends FormRequest
                 }
             }
 
-            if (! $isPastArchive) {
-                if ($hasNewFile) {
-                    $validator->errors()->add(
-                        'minutes_attendees',
-                        'Pengunggahan file notulen fisik hanya diperuntukkan bagi Arsip Rapat Lampau.'
-                    );
-                } elseif (! $hasManualContent) {
-                    $validator->errors()->add(
-                        'minutes_attendees',
-                        'Wajib mengisi minimal salah satu dari 6 poin catatan E-Notulen rapat.'
-                    );
-                }
-            } elseif (! $hasNewFile && ! $hasExistingFile && ! $hasManualContent) {
+            if (! $hasNewFiles && ! $hasExistingFile && ! $hasManualContent && $this->input('status') !== 'Dibatalkan') {
                 $validator->errors()->add(
-                    'minutes_attachment',
-                    'Wajib mengunggah dokumen file notulen (PDF/Word) atau mengisi catatan 6 poin E-Notulen manual.'
+                    'minutes_attachments',
+                    'Unggah minimal 1 berkas file notulen (PDF, Word, Excel, PPT, gambar, dll.) atau isi catatan notulen.'
                 );
             }
         });
@@ -126,8 +117,8 @@ class MeetingMinutesRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'minutes_attachment.mimes' => 'Format file notulen harus berupa: pdf, doc, atau docx.',
             'minutes_attachment.max' => 'Ukuran file notulen maksimal 10MB.',
+            'minutes_attachments.*.max' => 'Ukuran setiap file notulen maksimal 10MB.',
             'minutes_point_titles.*.max' => 'Judul poin notulen maksimal 255 karakter.',
             'additional_minutes_points.max' => 'Maksimal 20 poin pembahasan tambahan yang dapat ditambahkan.',
             'additional_minutes_points.*.title.required' => 'Judul poin tambahan wajib diisi.',

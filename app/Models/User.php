@@ -17,6 +17,49 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
+    public const DEFAULT_COMMISSIONER_NAME = 'H. Heriyanto, S.H';
+
+    /**
+     * Resolve formal signer name for official PDF documents.
+     * Prevents email addresses or generic system names (e.g., superadmin@bsp.co.id / Super Admin) from ever printing on PDFs.
+     */
+    public static function resolveFormalSignerName(?string $rawName, ?string $role = null): string
+    {
+        $name = trim((string) ($rawName ?? ''));
+        $lower = strtolower($name);
+        $genericNames = [
+            '',
+            'superadmin',
+            'super admin',
+            'super administrator',
+            'super administrator komisaris',
+            'super admin komisaris',
+            'komisaris',
+            'administrator',
+            'admin',
+            'pengguna sistem',
+            'h. heriyanto, sh',
+        ];
+
+        if ($name === '' || str_contains($name, '@') || in_array($lower, $genericNames, true)) {
+            return self::DEFAULT_COMMISSIONER_NAME;
+        }
+
+        if ($role === 'super_admin' && str_contains($lower, 'super')) {
+            return self::DEFAULT_COMMISSIONER_NAME;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Return formal signer name for this user instance.
+     */
+    public function getFormalSignerName(): string
+    {
+        return self::resolveFormalSignerName($this->name, $this->role);
+    }
+
     /**
      * The attributes that are mass assignable.
      *

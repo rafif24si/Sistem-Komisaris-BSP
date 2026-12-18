@@ -1,501 +1,355 @@
 [
     {
         "id": "dashboard",
-        "title": "Dashboard Utama",
-        "subtitle": "Pusat pantauan statistik persuratan, dokumen, rapat, dan grafik kinerja Komisaris",
+        "title": "Dashboard Utama SIAK",
+        "subtitle": "Pusat pantauan 8 statistik utama, filter dinamis, diagram batang & diagram donat 0 selisih",
         "iconName": "LayoutDashboard",
         "routeName": "dashboard",
         "requiredPermission": null,
         "superAdminOnly": false,
-        "roles": [
-            "Semua Peran"
-        ],
-        "purpose": "Menyajikan ringkasan eksekutif kondisi administrasi Komisaris PT Bumi Siak Pusako secara langsung dalam satu layar, lengkap dengan grafik tren bulanan dan sebaran surat per unit kerja.",
+        "roles": ["Semua Peran"],
+        "purpose": "Menyajikan ringkasan eksekutif kondisi administrasi SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako secara langsung dalam satu layar dengan konsistensi angka 100% antara kartu atas, diagram batang, dan diagram donat.",
         "workflow": [
-            "Buka menu Dashboard setelah login untuk melihat 8 kartu statistik ringkasan sistem secara real-time.",
-            "Gunakan Filter Statistik Grafik (Tahun, Bulan, dan Unit Kerja/Departemen) di atas area grafik untuk memfokuskan analisis periode tertentu.",
-            "Arahkan kursor (hover) ke grafik Pergerakan Surat atau Distribusi Departemen untuk melihat rincian jumlah dan persentase; klik Reset jika ingin mengembalikan grafik ke seluruh data."
+            "Buka menu Dashboard setelah login untuk melihat 8 kontainer ringkasan (Total Persuratan, Surat Masuk, Surat Keluar, Surat Tembusan, Disposisi Aktif, Dokumen Master SOP, Jadwal Rapat Terdekat, dan e-Notulen / Rapat Selesai).",
+            "Gunakan Filter Statistik Global: Filter Tahun (berdasarkan tanggal surat aktual/letter_date), Semua Bulan, dan Semua Departemen; klik Reset untuk kembali ke seluruh data.",
+            "Pilih dropdown kategori (Semua Surat, Surat Masuk, Surat Keluar, Surat Tembusan) langsung pada kartu Diagram Batang Bulanan maupun kartu Diagram Donat Distribusi Departemen."
         ],
         "glossary": [
             {
-                "term": "8 Kartu Ringkasan Statistik",
-                "definition": "Menampilkan Total Persuratan, Surat Masuk, Surat Keluar, Surat Tembusan, Disposisi Aktif (Pending & Dalam Proses), Dokumen Master (SOP/WI/Form Aktif), Jadwal Rapat (Terjadwal), dan E-Notulen (Notulen & Arsip Selesai)."
+                "term": "8 Kontainer Ringkasan Dashboard",
+                "definition": "Total Persuratan = murni Surat Masuk + Surat Keluar + Surat Tembusan, ditambah Disposisi Aktif, Dokumen Master SOP, Jadwal Rapat Terdekat, dan e-Notulen / Rapat Selesai."
             },
             {
-                "term": "Grafik Pergerakan Surat",
-                "definition": "Visualisasi tren bulanan (Jan–Des) untuk memantau volume Surat Masuk, Surat Keluar, dan Surat Tembusan berdasarkan tanggal surat aktual."
+                "term": "Diagram Batang Persuratan Bulanan",
+                "definition": "Menampilkan volume surat bulanan dengan label lengkap Januari–Desember dan dropdown filter kategori langsung di kartu grafik."
             },
             {
-                "term": "Grafik Distribusi Departemen (Tooltip)",
-                "definition": "Diagram sebaran surat ke masing-masing departemen tujuan. Saat disentuh kursor, muncul tooltip berisi nama departemen, jumlah surat, dan persentasenya."
-            },
-            {
-                "term": "Filter Statistik Grafik & Reset",
-                "definition": "Menyaring data statistik menurut Tahun (diambil dinamis dari tanggal aktual surat), Bulan, dan Departemen, disertai tombol Reset untuk kembali ke kondisi awal."
+                "term": "Diagram Donat Distribusi Departemen (0 Selisih)",
+                "definition": "Memetakan Surat Masuk berdasarkan Departemen Asal, Surat Keluar berdasarkan Departemen Tujuan, dan Surat Tembusan berdasarkan Tujuan Asli (fallback Eksternal / Lainnya) serta menampilkan seluruh baris rincian tanpa pemotongan sehingga total selalu sama persis dengan kartu atas."
             }
         ],
         "outputs": [
-            "Ringkasan 8 angka indikator utama yang otomatis menyesuaikan hak akses kerahasiaan pengguna.",
-            "Grafik interaktif Pergerakan Surat dan Distribusi Departemen yang responsif terhadap filter."
+            "Ringkasan 8 angka indikator utama yang sinkron 100% dengan rincian grafik dan filter.",
+            "Jadwal Rapat Terdekat dan Jejak Audit Terkini sesuai hak akses pengguna."
         ]
     },
     {
         "id": "kpis",
         "title": "Target & Capaian Kinerja (KPI)",
-        "subtitle": "Pengelolaan indikator kinerja fleksibel KPI Komisaris & Komite Audit beserta bukti realisasi",
+        "subtitle": "Indikator kinerja dinamis dengan satuan ukur master, persentase otomatis, polaritas otomatis & PDF 5 bagian",
         "iconName": "Target",
         "routeName": "kpis.index",
         "requiredPermission": "read_kpi",
         "superAdminOnly": false,
-        "roles": [
-            "Komisaris",
-            "Komite Audit",
-            "Manager",
-            "Staf Sekretariat",
-            "PIC Departemen",
-            "Super Admin"
-        ],
-        "purpose": "Mencatat dan memantau target serta capaian Key Performance Indicator (KPI) secara dinamis tanpa batasan jumlah kartu indikator.",
+        "roles": ["Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Departemen", "Super Admin"],
+        "purpose": "Mencatat dan memantau target serta capaian Key Performance Indicator (KPI) Komisaris & Komite Audit dengan perhitungan persentase dan polaritas serba otomatis.",
         "workflow": [
             "Pilih Periode Tahun KPI pada bilah filter untuk melihat indikator tahunan yang sedang dipantau.",
-            "Pengelola KPI menambahkan indikator lewat tombol Tambah KPI dengan menentukan Kategori, Periode, Satuan Ukur, Nilai Target, dan Polaritas Target.",
-            "Secara berkala klik Update Progres pada kartu KPI untuk memperbarui angka Realisasi, Catatan, dan mengunggah file bukti (Evidence), lalu cetak Report Summary PDF bila diperlukan."
+            "Klik Tambah Target KPI, pilih Kategori, Periode, dan Satuan Ukur dari Data Master (Dokumen, Kegiatan, Hari, Persen, Laporan), lalu isi Nilai Target (default 0), Nilai Realisasi, Catatan Evaluasi manual, serta unggah berkas bukti (bisa banyak file).",
+            "Klik Update Progres lalu masukkan angka Realisasi Baru (bukan persentase) — Persentase Capaian, Polaritas (< 50% Negatif, >= 50% Positif), dan Status Ketercapaian berubah otomatis; klik Report Summary untuk mengunduh PDF resmi 5 bagian."
         ],
         "glossary": [
             {
-                "term": "Indikator KPI Dinamis",
-                "definition": "Daftar kartu KPI tersusun otomatis mengikuti jumlah indikator yang diinput (dapat menampung 10 atau lebih indikator tanpa dibatasi 4 kotak tetap)."
+                "term": "Satuan Ukur (Data Master)",
+                "definition": "Dipilih dari Master Satuan Ukur KPI (Dokumen, Kegiatan, Hari, Persen, Laporan, serta satuan tambahan dari pengaturan master) dan ditampilkan menyatu pada angka realisasi/target."
             },
             {
-                "term": "Kategori KPI & Periode Tahun",
-                "definition": "Pengelompokan indikator (mis. Pengawasan, Tata Kelola) dan tahun KPI yang ditarik langsung dari Data Master agar konsisten."
+                "term": "Persentase & Polaritas Otomatis",
+                "definition": "Persentase dihitung otomatis (Realisasi / Target × 100%, 0% bila target 0). Polaritas otomatis bernilai Negatif jika capaian < 50% dan Positif jika capaian >= 50%."
             },
             {
-                "term": "Satuan Ukur, Nilai Target & Realisasi",
-                "definition": "Satuan penilaian (%, Hari, Dokumen, Rupiah), angka sasaran yang ditetapkan (Target), serta capaian aktual berjalan (Realisasi)."
+                "term": "Status Ketercapaian Otomatis & Catatan Evaluasi",
+                "definition": "Status otomatis mengikuti persentase: 0% (Belum Tercapai), > 0% s.d. < 50% (Perlu Perhatian), >= 50% s.d. < 100% (Dalam Proses), dan >= 100% (Tercapai), sementara Catatan Evaluasi diisi manual."
             },
             {
-                "term": "Polaritas Target (Positif vs Negatif)",
-                "definition": "Positif berarti semakin tinggi realisasi semakin baik (contoh: % penyelesaian audit). Negatif berarti semakin rendah angka realisasi semakin baik (contoh: jumlah temuan berulang atau hari keterlambatan)."
-            },
-            {
-                "term": "Update Progres & Unggah Bukti (Evidence)",
-                "definition": "Tombol pembaruan realisasi yang disertai unggahan file dokumen pendukung (PDF/Office/Gambar maks. 10MB) di penyimpanan privat sistem."
+                "term": "Multiple File Upload Bukti Kinerja",
+                "definition": "Mendukung pengunggahan lebih dari satu berkas bukti verifikasi sekaligus di penyimpanan privat yang aman."
             }
         ],
         "outputs": [
-            "Kartu progres KPI lengkap dengan persentase ketercapaian dan status evaluasi otomatis.",
-            "File unduhan Evidence (bukti pendukung) dan laporan PDF resmi Report Summary KPI ber-Kop Komisaris."
+            "Kartu progres KPI dengan persentase, polaritas, dan status ketercapaian otomatis.",
+            "PDF Report Summary KPI 5 bagian resmi ber-Kop Komisaris PT BSP dan blok TTD SIAK (H. Heriyanto, S.H)."
         ]
     },
     {
         "id": "documents",
         "title": "Dokumen Master SOP & Pedoman",
-        "subtitle": "Lemari digital SOP, Manual, Work Instruction, dan Formulir terkendali dengan kontrol versi & retensi",
+        "subtitle": "Khusus SOP Komisaris, format surat resmi, dan aturan/pedoman dengan status Masih Layak Digunakan",
         "iconName": "FileText",
         "routeName": "documents.index",
         "requiredPermission": "read_sop",
         "superAdminOnly": false,
-        "roles": [
-            "Super Admin (CRUD)",
-            "Semua Peran Lain (Lihat & Unduh)"
-        ],
-        "purpose": "Menjadi pusat dokumen pedoman baku PT Bumi Siak Pusako agar seluruh unit kerja selalu merujuk pada versi terbaru yang sah, sementara versi lama terarsip rapi.",
+        "roles": ["Super Admin (CRUD)", "Semua Peran Lain (Lihat & Unduh)"],
+        "purpose": "Menjadi pusat penyimpanan khusus SOP Komisaris, format surat resmi, serta aturan & pedoman kerja (bukan arsip surat harian) dengan penomoran versi otomatis dan retensi 3 tahun.",
         "workflow": [
-            "Gunakan tab Dokumen Terkendali (Aktif), Arsip Kadaluarsa (Retensi 3 Thn), atau Seluruh Dokumen, lalu saring memakai Filter Tahun (berdasarkan TMT), Departemen, atau Tipe Dokumen.",
-            "Untuk mengunggah SOP baru atau revisi (khusus akun berizin), klik Tambah Dokumen, pilih Departemen & Tipe, lalu klik Generate Nomor Otomatis atau ketik nomor dokumen.",
-            "Apabila nomor dokumen sama diinput ulang berstatus TERKENDALI, sistem otomatis menaikkan versi (v01 ke v02) dan mengarsipkan versi sebelumnya menjadi KADALUARSA."
+            "Gunakan tab Masih Layak Digunakan (Aktif), Arsip Kadaluarsa (Retensi 3 Thn), atau Seluruh Dokumen, lalu saring memakai Filter Tahun (TMT), Departemen, Tipe Dokumen, atau Kerahasiaan.",
+            "Klik Tambah Dokumen, pilih Departemen Pemilik, Tipe Dokumen, Status Kelayakan, Kerahasiaan (Biasa / Rahasia dari Data Master), dan unggah satu atau banyak berkas lampiran.",
+            "Revisi dengan nomor sama berstatus Masih Layak Digunakan otomatis menaikkan versi (v01 -> v02) dan mengarsipkan versi lama ke Arsip Kadaluarsa."
         ],
         "glossary": [
             {
-                "term": "TERKENDALI vs KADALUARSA",
-                "definition": "TERKENDALI menandakan dokumen masih sah dan berlaku aktif. KADALUARSA menandakan dokumen lama telah digantikan revisi baru atau telah melewati masa retensi 3 tahun."
+                "term": "Masih Layak Digunakan vs Kadaluarsa",
+                "definition": "Masih Layak Digunakan (TERKENDALI) menandakan SOP/pedoman masih sah berlaku. Kadaluarsa menandakan versi lama telah digantikan atau melewati batas retensi 3 tahun."
             },
             {
-                "term": "Versi Otomatis (v01, v02, dst.)",
-                "definition": "Penomoran revisi berurutan yang otomatis bertambah saat nomor dokumen yang sama diterbitkan kembali, menjaga histori perubahan tetap terlacak."
+                "term": "Status Kerahasiaan (Biasa & Rahasia)",
+                "definition": "Ditarik dinamis dari Data Master Status & Kerahasiaan: Biasa terbuka bagi pengguna berizin baca SOP, sedangkan Rahasia disimpan di Private Storage dengan proteksi akses ketat."
             },
             {
-                "term": "TMT & Retensi 3 Tahun",
-                "definition": "TMT (Tanggal Mulai Berlaku) adalah tanggal resmi berlakunya dokumen sekaligus acuan Filter Tahun. Batas retensi 3 tahun mengalihkan dokumen lewat masa berlaku ke tab Arsip Kadaluarsa."
-            },
-            {
-                "term": "Kerahasiaan: Biasa (Badge Biru)",
-                "definition": "Dokumen umum internal PT BSP yang boleh dilihat dan diunduh oleh seluruh akun pengguna yang memiliki izin baca Dokumen Master SOP."
-            },
-            {
-                "term": "Kerahasiaan: Terbatas (Badge Kuning)",
-                "definition": "Dokumen operasional internal perusahaan yang ditujukan untuk keperluan tata kelola unit kerja/Komisaris dan tidak untuk disebarluaskan keluar."
-            },
-            {
-                "term": "Kerahasiaan: Rahasia (Badge Oranye)",
-                "definition": "Dokumen sensitif yang disimpan di Private Storage terproteksi; hanya boleh diunduh oleh Super Admin, Komisaris, Komite Audit, Manager, Sekretariat, dan PJS aktif (atau unit pemilik dokumen jika peran opsional terisolasi digunakan)."
-            },
-            {
-                "term": "Kerahasiaan: Sangat Rahasia (Badge Merah Tebal)",
-                "definition": "Tingkat pengamanan tertinggi untuk pedoman/dokumen investigasi atau kebijakan strategis krusial; wajib berada di Private Storage dengan proteksi unduhan ketat agar tidak bocor ke pihak di luar otoritas."
+                "term": "Multiple File Upload & Pratinjau",
+                "definition": "Mendukung unggah banyak berkas sekaligus (mis. SOP induk + lampiran formulir) lengkap dengan pratinjau PDF/gambar dan unduhan aman."
             }
         ],
         "outputs": [
-            "Nomor dokumen master terstandarisasi ([Kode Dept]-BSP/[Tipe]/[Urut]) dan berkas terproteksi.",
-            "Pemisahan otomatis dokumen aktif dan Arsip Kadaluarsa berbasis retensi 3 tahun."
+            "Nomor dokumen master baku ([Kode Dept]-BSP/[Tipe]/[Urut]) beserta berkas multi-lampiran terproteksi.",
+            "Pemisahan otomatis dokumen Masih Layak Digunakan dan Arsip Kadaluarsa."
         ]
     },
     {
         "id": "letters-internal",
         "title": "Surat Internal Komisaris",
-        "subtitle": "Korespondensi masuk, keluar, dan tembusan antar-unit kerja di lingkungan internal PT BSP",
+        "subtitle": "Khusus Surat Internal Komisaris (Masuk, Keluar multi-departemen tujuan, dan Tembusan)",
         "iconName": "Mail",
         "routeName": "letters.internal",
         "requiredPermission": "read_letters_internal",
         "superAdminOnly": false,
-        "roles": [
-            "Super Admin",
-            "Komisaris (Approval)",
-            "Komite Audit",
-            "Manager",
-            "Staf Sekretariat",
-            "PIC Dept (Sesuai Tujuan)"
-        ],
-        "purpose": "Mencatat seluruh lalu lintas surat internal antara Komisaris, Komite Audit, Direksi, maupun unit kerja internal PT BSP lengkap dengan alur persetujuan dan penomoran resmi.",
+        "roles": ["Super Admin", "Komisaris (Approval)", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Dept"],
+        "purpose": "Mencatat korespondensi khusus Surat Internal Komisaris PT BSP (bukan surat internal operasional korporat Korsek) dengan form adaptif sesuai arah surat dan Multiple File Upload.",
         "workflow": [
-            "Klik Catat Surat Internal lalu pilih Arah Surat (Masuk, Keluar, atau Tembusan), lengkapi Perihal, Asal/Tujuan, Tanggal Surat Aktual, dan wajib unggah lampiran file.",
-            "Untuk Surat Keluar, konsep awal berstatus Menunggu Approval dan belum bernomor resmi sampai Komisaris/Pimpinan menekan tombol Setujui.",
-            "Setelah disetujui, sistem menerbitkan Nomor Surat Keluar otomatis sesuai format baku Komisaris; gunakan Filter Tahun Dinamis untuk menelusuri arsip lintas tahun."
+            "Klik Catat Surat Internal, pilih Kategori/Arah Surat (Surat Masuk, Surat Keluar, atau Surat Tembusan) dan Jenis Surat dari Data Master.",
+            "Untuk Surat Masuk, pilih Departemen Asal pengirim dan isi PIC Pengirim (mis. Manajer EA/TM/TL) tanpa kolom Departemen Tujuan/PIC Penerima. Untuk Surat Keluar, pengirim otomatis tercatat Komisaris PT Bumi Siak Pusako — pilih beberapa Departemen Tujuan sekaligus (Multiple Choice), lalu isi Tujuan Surat (Kepada Yth.) dan PIC Penerima fisik secara terpisah. Untuk Surat Tembusan, isi Departemen Asal + PIC Pengirim beserta 2 kolom Tujuan Asli berdampingan (Departemen Tujuan & Pejabat Tujuan).",
+            "Unggah satu atau banyak file lampiran (mis. surat asli + tanda terima) lalu simpan; konsep Surat Keluar menunggu persetujuan sebelum nomor resmi KOM-BSP/LHA-KOM diterbitkan."
         ],
         "glossary": [
             {
-                "term": "3 Arah Surat (Masuk, Keluar, Tembusan)",
-                "definition": "Masuk: surat ditujukan langsung ke Komisaris. Keluar: surat diterbitkan Komisaris. Tembusan (CC): salinan surat unit lain yang ditembuskan ke Komisaris untuk diketahui."
+                "term": "Form Adaptif Arah Surat",
+                "definition": "Masuk: Departemen Asal + PIC Pengirim + Tanggal Surat & Diterima. Keluar: Pengirim otomatis Komisaris PT BSP + Multiple Choice Departemen Tujuan + Tujuan Surat (Kepada Yth.) & PIC Penerima terpisah. Tembusan (CC): Pengirim seperti Surat Masuk + Departemen Tujuan & Pejabat Tujuan berdampingan kiri-kanan."
             },
             {
-                "term": "Kode Jenis Surat (ST, PA, LHA, dll.)",
-                "definition": "Klasifikasi jenis surat seperti ST (Surat Tugas), PA (Permintaan Audit), DT, KF, TL, KS, KP, UM (Umum), LHA (Laporan Hasil Audit), dan LAP."
+                "term": "Jenis Surat & Kerahasiaan Master",
+                "definition": "Jenis Surat ditarik dinamis dari Data Master Jenis Surat dan Kerahasiaan ditarik dari Data Master (Biasa / Rahasia)."
             },
             {
-                "term": "Auto-Numbering Surat Keluar",
-                "definition": "Pemberian nomor resmi otomatis saat disetujui dengan rumus [Urut]/KOM-BSP/[Kode]/[Bulan Romawi]/[Tahun] atau [Urut]/LHA-KOM/[Bulan Romawi]/[Tahun] untuk LHA/LAP."
-            },
-            {
-                "term": "Siklus Approval & Kewajiban Lampiran",
-                "definition": "Setiap pencatatan surat wajib melampirkan berkas (PDF/Office/Gambar maks. 10MB). Konsep surat keluar berstatus Menunggu Approval -> Disetujui atau Ditolak/Revisi."
-            },
-            {
-                "term": "Filter Tahun Dinamis (Tanggal Aktual)",
-                "definition": "Pilihan tahun ditarik otomatis dari tanggal resmi yang tertera di surat (letter_date), bukan tanggal kapan staf menginputnya ke sistem."
-            },
-            {
-                "term": "Tingkat Kerahasiaan Surat (Biasa, Terbatas, Rahasia, Sangat Rahasia)",
-                "definition": "Biasa (biru): terbuka sesuai izin baca surat. Terbatas (kuning): khusus lingkup Komisaris & unit terkait. Rahasia (oranye) & Sangat Rahasia (merah tebal): dilindungi Private Storage sehingga unduhan lampiran dibatasi khusus pejabat/admin berwenang atau PIC unit penerima sah."
+                "term": "Auto-Numbering KOM-BSP & LHA-KOM",
+                "definition": "Nomor resmi Surat Keluar terbit otomatis saat Approval: [Urut]/KOM-BSP/[Kode]/[BulanRomawi]/[Tahun] atau [Urut]/LHA-KOM/[BulanRomawi]/[Tahun]."
             }
         ],
         "outputs": [
-            "Nomor Surat Keluar resmi yang unik dan otomatis terkunci saat disetujui.",
-            "Arsip digital surat internal siap didisposisikan atau diunduh oleh pihak berwenang."
+            "Nomor Surat Keluar resmi yang unik dan terkunci pasca persetujuan.",
+            "Arsip digital multi-lampiran siap didisposisikan atau dipratinjau/diunduh."
         ]
     },
     {
         "id": "letters-external",
-        "title": "Surat Eksternal & Tindak Lanjut",
-        "subtitle": "Pengelolaan surat dengan instansi luar PT BSP serta pemantauan tindak lanjut departemen",
+        "title": "Surat Eksternal",
+        "subtitle": "Korespondensi instansi luar PT BSP dengan tindak lanjut terpusat di Lembar Disposisi",
         "iconName": "Send",
         "routeName": "letters.external",
         "requiredPermission": "read_letters_external",
         "superAdminOnly": false,
-        "roles": [
-            "Super Admin",
-            "Komisaris",
-            "Komite Audit",
-            "Manager",
-            "Staf Sekretariat",
-            "PIC Dept (Follow-Up)"
-        ],
-        "purpose": "Mengelola korespondensi dari atau kepada pihak eksternal (seperti SKK Migas, BPK, Inspektorat, Pemda) termasuk surat tembusan serta memantau status tindak lanjutnya.",
+        "roles": ["Super Admin", "Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Dept"],
+        "purpose": "Mengelola surat masuk, surat keluar, dan surat tembusan dengan instansi luar (Pemkab Siak, SKK Migas, BPK, dll.) secara ringkas tanpa kotak follow-up terpisah, karena seluruh tindak lanjut dipusatkan pada modul Lembar Disposisi.",
         "workflow": [
-            "Sekretariat mencatat Surat Eksternal (Masuk, Keluar, atau Tembusan) dengan mengisi nomor surat asli, instansi terkait, Unit Kerja Tujuan, dan lampiran PDF.",
-            "Jika surat memerlukan tindak lanjut, tentukan status Tindak Lanjut (Follow-Up) dan Tenggat Waktunya agar terpantau oleh Sekretariat maupun unit kerja terkait.",
-            "Pengguna berwenang (Komisaris, Komite Audit, Manager, Sekretariat, atau peran unit kerja opsional bila diaktifkan) memperbarui progres Follow-Up dari Belum Tindak Lanjut hingga Selesai."
+            "Untuk Surat Masuk Eksternal: isi Instansi Pengirim dan PIC Pengirim (tanpa Departemen Tujuan, PIC Penerima, maupun kotak follow-up), lalu unggah berkas lampiran.",
+            "Untuk Surat Keluar Eksternal: pengirim otomatis Komisaris PT Bumi Siak Pusako tanpa Departemen Tujuan — cukup isi Instansi Tujuan, Tujuan Surat (Kepada Yth.), PIC Penerima fisik, dan unggah lampiran.",
+            "Untuk Surat Tembusan Eksternal: isi Instansi Pengirim + PIC Pengirim beserta 2 kolom Tujuan Asli (Departemen Tujuan & Pejabat Tujuan). Bila surat perlu ditindaklanjuti, buka menu Lembar Disposisi dan pilih surat tersebut."
         ],
         "glossary": [
             {
-                "term": "Lingkup Eksternal & Tembusan",
-                "definition": "Mencakup surat dari/ke instansi luar PT BSP maupun salinan surat eksternal antar-instansi yang ditembuskan ke Komisaris."
+                "term": "Pemusatan Tindak Lanjut di Lembar Disposisi",
+                "definition": "Kotak pelacakan follow-up dihapus dari form surat agar pencatatan cepat dan rapi; seluruh arahan tindak lanjut atas surat masuk/keluar/tembusan dipusatkan pada menu Lembar Disposisi."
             },
             {
-                "term": "Status Tindak Lanjut (Follow-Up)",
-                "definition": "Penanda kewajiban aksi: Tidak Perlu, Belum Tindak Lanjut (Pending), Dalam Proses (In Progress), atau Selesai (Completed) beserta kolom Catatan & Tenggat Waktu."
-            },
-            {
-                "term": "Isolasi Unit Kerja (Opsional)",
-                "definition": "Apabila suatu saat diaktifkan akun peran unit kerja terisolasi (PIC Departemen/Auditee), akun tersebut hanya melihat surat yang ditujukan ke departemennya sendiri; surat milik unit lain disembunyikan otomatis."
-            },
-            {
-                "term": "Filter Tahun & Arah Surat",
-                "definition": "Menyaring histori surat eksternal menurut tahun tanggal surat aktual, arah surat, kerahasiaan, maupun status tindak lanjut."
-            },
-            {
-                "term": "Kerahasiaan: Biasa, Terbatas, Rahasia & Sangat Rahasia",
-                "definition": "Mengatur sensitivitas berkas eksternal (mis. surat BPK/SKK Migas): Biasa untuk umum internal, Terbatas untuk unit terkait, serta Rahasia dan Sangat Rahasia di Private Storage yang membatasi pengunduhan lampiran hanya bagi otoritas internal Komisaris."
+                "term": "Instansi Tujuan, Tujuan Surat & PIC Penerima",
+                "definition": "Pada Surat Keluar Eksternal, Instansi Tujuan mencatat lembaga tujuan (mis. Pemkab Siak), Tujuan Surat mencatat pihak resmi pada kop (mis. Bupati Siak), dan PIC Penerima mencatat penerima fisik di lapangan."
             }
         ],
         "outputs": [
-            "Riwayat tindak lanjut (Follow-Up) lengkap dengan catatan penyelesaian serta tenggat waktunya.",
-            "Notifikasi pemantauan batas waktu serta arsip PDF eksternal yang terlindungi sesuai kerahasiaan."
+            "Arsip korespondensi eksternal multi-lampiran dengan indikator Status Disposisi (Sudah / Belum Didisposisi).",
+            "Rujukan langsung surat yang belum didisposisikan pada dropdown Lembar Disposisi."
         ]
     },
     {
         "id": "dispositions",
         "title": "Lembar Disposisi Digital",
-        "subtitle": "Pendelegasian instruksi pimpinan ke satu atau banyak penerima sekaligus dengan cetak PDF resmi",
+        "subtitle": "Surat belum didisposisi, multi-penerima 10+ orang, Sifat Perintah Biasa/Segera & unggah lembar fisik",
         "iconName": "CheckSquare",
         "routeName": "dispositions.index",
         "requiredPermission": "read_disposition",
         "superAdminOnly": false,
-        "roles": [
-            "Komisaris (Terbit)",
-            "Komite Audit",
-            "Manager",
-            "Super Admin",
-            "Staf & PIC Dept (Tindak Lanjut)"
-        ],
-        "purpose": "Menyalurkan arahan resmi Komisaris atau Komite Audit atas suatu surat masuk/tembusan kepada penerima tugas secara cepat, terukur, dan terdokumentasi.",
+        "roles": ["Komisaris (Terbit)", "Komite Audit", "Manager", "Super Admin", "Staf & PIC Dept"],
+        "purpose": "Menyalurkan arahan resmi Komisaris/Komite Audit atas surat yang belum didisposisikan kepada 1 hingga 10+ penerima sekaligus lengkap dengan unggahan lembar disposisi fisik dan cetak PDF resmi.",
         "workflow": [
-            "Pimpinan menekan Terbitkan Disposisi, memilih Surat terkait, lalu membuka dropdown Diteruskan Kepada untuk mencentang satu atau banyak penerima (multi-penerima).",
-            "Pilih Sifat Surat, Instruksi Pimpinan, Tenggat Waktu Penyelesaian, dan Catatan Arahan Khusus, lalu klik Terbitkan Disposisi.",
-            "Seluruh penerima terpilih menerima notifikasi lonceng secara instan, menindaklanjuti di tab Tugas Saya hingga Selesai, dan lembar disposisi siap diunduh sebagai PDF resmi."
+            "Klik Terbitkan Disposisi lalu pilih Surat yang Belum Didisposisikan dari dropdown otomatis.",
+            "Pilih penerima pada Diteruskan Kepada Yth. (mendukung 10+ penerima), pilih Sifat Perintah (Biasa atau Segera), Instruksi dari Data Master, Tenggat Waktu, Catatan Tambahan, serta unggah file lembar disposisi fisik (opsional, bisa banyak file).",
+            "Buka ikon Mata (Detail) untuk melihat/mengunduh berkas fisik disposisi atau mengklik Unduh PDF Lembar Disposisi Resmi."
         ],
         "glossary": [
             {
-                "term": "Diteruskan Kepada (Dropdown Multi-Penerima)",
-                "definition": "Dropdown pencarian yang menampilkan akun pengguna berhak akses Disposisi (RBAC), memungkinkan pimpinan memilih 1 hingga 5–7+ tujuan sekaligus dalam satu lembar."
+                "term": "Filter Surat Belum Didisposisi",
+                "definition": "Dropdown hanya menampilkan Surat Masuk, Keluar, dan Tembusan yang belum pernah memiliki disposisi agar tidak terjadi disposisi ganda."
             },
             {
-                "term": "Sifat Surat Disposisi",
-                "definition": "Terdiri dari 3 tingkat urgensi resmi: Biasa (standar), Segera (prioritas dipercepat), dan Rahasia (penanganan khusus & terbatas)."
+                "term": "Sifat Perintah (Biasa & Segera)",
+                "definition": "Klasifikasi prioritas pelaksanaan perintah disposisi yang hanya terdiri dari Biasa dan Segera."
             },
             {
-                "term": "6 Pilihan Instruksi Pimpinan",
-                "definition": "Arahan standar dari Master Data: Untuk Ditindaklanjuti, Untuk Diketahui, Untuk Dibalas, Untuk Dikoordinasikan, Dipelajari, dan Diarsipkan."
-            },
-            {
-                "term": "Tab Semua, Tugas Saya & Instruksi Saya",
-                "definition": "Tab Semua menampilkan seluruh daftar (khusus pimpinan/admin), Tugas Saya berisi disposisi yang ditujukan ke akun Anda, dan Instruksi Saya berisi disposisi yang Anda terbitkan."
+                "term": "Catatan Tambahan & Berkas Fisik Disposisi",
+                "definition": "Kolom arahan khusus pimpinan beserta unggahan scan lembar disposisi bertanda tangan (Multiple File Upload)."
             }
         ],
         "outputs": [
-            "Notifikasi lonceng real-time ke seluruh akun penerima disposisi yang dipilih.",
-            "File Unduh PDF Lembar Disposisi Resmi ber-Kop Komisaris lengkap dengan status per penerima."
+            "Notifikasi lonceng real-time ke seluruh penerima disposisi (hingga 10+ orang).",
+            "PDF Lembar Disposisi Resmi berstandar SIAK (Kepada Yth., C.Q., blok TTD PT Bumi Siak Pusako) dan arsip scan disposisi fisik."
         ]
     },
     {
         "id": "meetings",
-        "title": "Manajemen Rapat & RSVP Kehadiran",
-        "subtitle": "Penjadwalan rapat resmi, pengiriman undangan email berlampiran, dan konfirmasi kehadiran satu klik",
+        "title": "Manajemen Rapat & RSVP",
+        "subtitle": "Penjadwalan rapat Offline/Online, Sifat Rapat Umum/Terbatas, lampiran multi-file & RSVP 1-klik",
         "iconName": "Calendar",
         "routeName": "meetings.index",
         "requiredPermission": "read_meeting",
         "superAdminOnly": false,
-        "roles": [
-            "Komisaris",
-            "Komite Audit",
-            "Manager",
-            "Super Admin",
-            "Staf Sekretariat",
-            "Peserta Undangan"
-        ],
-        "purpose": "Mengatur jadwal rapat Komisaris dan Komite Audit (terjadwal maupun multi-hari), mendistribusikan email undangan beserta lampiran undangan fisik, dan memantau kehadiran RSVP.",
+        "roles": ["Komisaris", "Komite Audit", "Manager", "Super Admin", "Staf Sekretariat", "Peserta Undangan"],
+        "purpose": "Mengatur jadwal rapat Komisaris & Komite Audit, mendistribusikan email undangan beserta lampiran materi multi-file, dan memantau konfirmasi kehadiran RSVP.",
         "workflow": [
-            "Klik Jadwalkan Rapat, isi Judul Agenda, Nomor Surat (opsional), Tanggal Mulai/Selesai & Jam, Mode Offline (Master Ruangan) atau Online (Platform & Tautan), serta pilih Peserta.",
-            "Saat disimpan, status otomatis Terjadwal dan sistem mengirim Email Undangan (beserta file undangan fisik jika diunggah) lengkap dengan tombol RSVP ke seluruh peserta.",
-            "Setelah rapat terlaksana, klik E-Notulen pada baris rapat lalu tekan Tandai Rapat Selesai & Buka E-Notulen; begitu status berubah menjadi Selesai, rapat otomatis masuk ke menu E-Notulen."
+            "Klik Jadwalkan Rapat, isi Agenda, Nomor Surat (opsional), Jenis Rapat, Mode Offline/Online, Tanggal Rapat (& Tanggal Selesai opsional), Sifat Rapat (Umum / Terbatas), peserta, dan lampiran undangan (bisa banyak file).",
+            "Sistem otomatis mengirim email undangan lengkap dengan tombol RSVP (Hadir / Tidak Hadir + alasan) tanpa perlu login.",
+            "Setelah rapat selesai, ubah status menjadi Selesai agar rapat otomatis tersedia di menu e-Notulen untuk pengunggahan berkas notulen."
         ],
         "glossary": [
             {
-                "term": "Mode Offline vs Online",
-                "definition": "Offline menggunakan daftar ruangan dari Data Master Ruang Rapat (tatap muka). Online menyediakan pilihan platform virtual (Zoom, Teams, Google Meet) beserta tautan meeting."
+                "term": "Sifat Rapat (Umum vs Terbatas)",
+                "definition": "Umum: terbuka untuk seluruh pengguna berwenang. Terbatas: khusus internal Komisaris, Komite Audit, Sekretariat, dan peserta yang terdaftar pada undangan."
             },
             {
-                "term": "Master Pegawai vs Tamu Eksternal",
-                "definition": "Peserta dapat dipilih langsung dari direktori Master Pegawai maupun diketik manual alamat emailnya (Dynamic Tag Email) untuk mengundang pihak eksternal."
+                "term": "Tanggal Rapat & Lampiran Multi-File",
+                "definition": "Menentukan tanggal pelaksanaan rapat beserta unggahan beberapa dokumen materi/undangan rapat sekaligus."
             },
             {
-                "term": "RSVP 1-Klik dari Email (Tanpa Login)",
-                "definition": "Peserta cukup menekan tombol Hadir atau Tidak Hadir (+ alasan berhalangan/perwakilan) langsung dari email undangan tanpa perlu login; status terpantau secara langsung."
-            },
-            {
-                "term": "Kirim Ulang Email Revisi",
-                "definition": "Opsi pada form Edit Rapat untuk mengirim email pembaruan jadwal/lokasi hanya bila terjadi perubahan penting pada agenda."
-            },
-            {
-                "term": "Kerahasiaan Rapat (Biasa, Terbatas, Rahasia)",
-                "definition": "Biasa: terlihat oleh seluruh pengguna internal berwenang. Terbatas: khusus Komisaris, Komite Audit, Manager, Sekretariat & peserta yang diundang saja. Rahasia: eksklusif internal Komisaris, Komite Audit, Manager, Sekretariat & PJS (disembunyikan dari peran unit kerja opsional bila ada)."
+                "term": "RSVP 1-Klik Email & In-App",
+                "definition": "Konfirmasi kehadiran otomatis yang aktif selama rapat berstatus Terjadwal."
             }
         ],
         "outputs": [
-            "Email undangan rapat terformat profesional beserta lampiran dokumen undangan fisik & tombol RSVP.",
-            "Daftar status kehadiran RSVP (Hadir, Tidak Hadir + alasan, Menunggu Konfirmasi) & notifikasi pembatalan ke pembuat rapat."
+            "Email undangan resmi beserta lampiran & tombol RSVP interaktif.",
+            "Daftar kehadiran RSVP real-time dan notifikasi ketidakhadiran ke penyelenggara."
         ]
     },
     {
         "id": "minutes",
-        "title": "E-Notulen & Risalah Rapat",
-        "subtitle": "Repositori terpadu risalah rapat selesai, arsip rapat lampau, dan cetak PDF resmi ber-Kop",
+        "title": "e-Notulen Rapat",
+        "subtitle": "Menu terpisah pengarsipan berkas notulen rapat selesai berbasis Multiple File Upload & Pratinjau",
         "iconName": "FileCheck2",
         "routeName": "minutes.index",
         "requiredPermission": "read_minutes",
         "superAdminOnly": false,
-        "roles": [
-            "Super Admin",
-            "Komisaris",
-            "Komite Audit",
-            "Manager",
-            "Staf Sekretariat",
-            "Peserta Undangan (Read-Only)"
-        ],
-        "purpose": "Menghimpun seluruh risalah rapat yang telah selesai maupun arsip notulen rapat masa lalu secara fleksibel melalui unggahan scan berkas fisik, pengetikan digital terstruktur, atau keduanya.",
+        "roles": ["Super Admin", "Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "Peserta Undangan"],
+        "purpose": "Menghimpun seluruh berkas e-Notulen rapat selesai dan arsip rapat lampau secara cepat melalui unggahan file notulen bertanda tangan tanpa mewajibkan pengetikan manual 6 poin.",
         "workflow": [
-            "Rapat terjadwal yang sudah ditandai Selesai otomatis muncul di daftar E-Notulen; klik Buka untuk mengetik poin notulen lalu klik Simpan dan Unduh PDF E-Notulen.",
-            "Untuk mendigitalkan arsip rapat lama tanpa mengirim email undangan, klik + Catat / Unggah Notulen Rapat Lalu dan pilih metode Unggah File Notulen atau Ketik Manual 6 Poin.",
-            "Lihat rincian berkas atau unduh PDF resmi/file fisik melalui halaman Buka maupun ikon mata (Detail Rapat)."
+            "Untuk rapat terjadwal yang telah berstatus Selesai, buka menu e-Notulen -> klik Buka -> langsung unggah 1 atau beberapa berkas file notulen resmi.",
+            "Untuk arsip rapat lampau tanpa mengirim email, klik + Catat / Unggah Notulen Rapat Lalu, isi judul, Tanggal Rapat, Jenis Rapat, Sifat Rapat (Umum/Terbatas), dan unggah berkas notulennya.",
+            "Klik Pratinjau untuk melihat PDF/gambar langsung di browser atau Unduh untuk menyimpan berkas asli."
         ],
         "glossary": [
             {
-                "term": "Arsip Lampau (+ Catat Rapat Lalu)",
-                "definition": "Pencatatan historis rapat masa lalu (mendukung tanggal mundur) yang langsung berstatus Selesai, bertanda badge Arsip Lampau, dan tidak mengirim email undangan maupun RSVP."
+                "term": "Unggah Multi-File Format Lengkap",
+                "definition": "Mendukung PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, RTF, ODT/ODS/ODP, JPG/PNG/WEBP, dan ZIP (maks. 10MB per file) dengan pemblokiran skrip berbahaya."
             },
             {
-                "term": "Opsi 1 — Unggah File Notulen Fisik",
-                "definition": "Mengunggah scan PDF/DOC/DOCX notulen bertanda tangan (maks. 10MB) tanpa wajib mengetik ulang 6 poin; nama file asli tetap terjaga di penyimpanan privat."
-            },
-            {
-                "term": "Opsi 2 — Ketik Manual 6 Poin (+ Poin VII dst.)",
-                "definition": "Editor digital berisi Poin I (Peserta), II (Dasar), III (Pembukaan), IV (Arahan/Paparan), V (Tanggapan Komisaris), VI (Keputusan Rapat) yang judulnya dapat disesuaikan, serta Poin VII+ tambahan."
-            },
-            {
-                "term": "Opsi 3 — Hybrid (Gabungan Keduanya)",
-                "definition": "Dalam satu arsip rapat dapat menyimpan berkas scan notulen fisik sekaligus mengetik poin risalah digital untuk mencetak PDF resmi."
-            },
-            {
-                "term": "Kerahasiaan E-Notulen & Watermark RAHASIA",
-                "definition": "Arsip Biasa terbuka lintas unit, Terbatas hanya dapat diakses peserta undangan + internal Komisaris, Komite Audit, Manager & Sekretariat, sedangkan Rahasia terkunci eksklusif bagi Komisaris, Komite Audit, Manager, Sekretariat & PJS serta otomatis mencetak watermark \"RAHASIA\" pada PDF."
+                "term": "Catatan Teks Opsional",
+                "definition": "Catatan teks 6 poin tidak lagi diwajibkan; arsip teks lama tetap dapat dibuka melalui panel lipat opsional."
             }
         ],
         "outputs": [
-            "PDF resmi E-Notulen ber-Kop \"KOMISARIS PT. BUMI SIAK PUSAKO\" (Logo SKK Migas kiri, Logo PT BSP kanan, penomoran Romawi, serta blok tanda tangan ganda).",
-            "Unduhan file scan notulen asli dari penyimpanan privat yang terlindungi sesuai kerahasiaan rapat."
+            "Repositori berkas e-Notulen aman dengan pratinjau inline dan unduhan berotorisasi.",
+            "Arsip rapat lampau tanpa memicu pengiriman email undangan/RSVP."
         ]
     },
     {
         "id": "system-settings",
-        "title": "Pengaturan Sistem & 10 Data Master",
-        "subtitle": "Pusat kendali akun pengguna, matriks izin RBAC, delegasi PJS, audit trail, dan referensi master",
+        "title": "Pengaturan Sistem, Akses Satu Pintu & 4 Grup Master",
+        "subtitle": "Kelola Pengguna dan Akses dalam 1 transaksi, 4 halaman Data Master bertab (13 tabel) & Log Aktivitas",
         "iconName": "Settings",
         "routeName": "users.index",
         "requiredPermission": "super_admin",
         "superAdminOnly": true,
-        "roles": [
-            "Khusus Super Admin"
-        ],
-        "purpose": "Memberikan otoritas penuh kepada Super Admin untuk mengelola identitas akun, hak akses granular per user, pelimpahan wewenang sementara (PJS), jejak audit perubahan data, serta 10 tabel Data Master referensi.",
+        "roles": ["Khusus Super Admin"],
+        "purpose": "Menyatukan pengelolaan akun pengguna, Matriks Hak Akses CRUD 9 Modul, penugasan PJS, Audit Trail, dan 13 Data Master dalam struktur navigasi ringkas khusus Super Admin.",
         "workflow": [
-            "Daftarkan pegawai terlebih dahulu di Data Master Pegawai, lalu buat akunnya di Kelola Pengguna dengan menautkan ke pegawai (kata sandi awal otomatis disamakan dengan alamat email).",
-            "Buka Hak Akses & PJS untuk menyesuaikan izin lihat/tambah/ubah/hapus tiap pengguna lewat Matriks CRUD atau menetapkan PJS dalam rentang tanggal tertentu.",
-            "Kelola seluruh referensi dropdown pada 10 menu Data Master dan pantau seluruh riwayat aktivitas pengguna pada Log Aktivitas (Audit Trail)."
+            "Buka Kelola Pengguna dan Akses: saat menambah atau mengubah pengguna, klik Atur Hak Akses & PJS untuk mencentang izin modul dan penugasan PJS, klik Simpan Akses, lalu Simpan Pengguna (tersimpan bersamaan dalam 1 transaksi).",
+            "Kelola seluruh referensi dropdown melalui 4 menu Data Master bertab: Organisasi & SDM, Persuratan & Dokumen, Master Rapat, dan Master KPI.",
+            "Pantau seluruh mutasi data dan unduhan berkas melalui menu Log Aktivitas."
         ],
         "glossary": [
             {
-                "term": "Kelola Pengguna & Single Source of Truth",
-                "definition": "Tabel users berfokus pada kredensial login yang tertaut ke Data Master Pegawai agar nama, jabatan, dan departemen konsisten. Akun nonaktif (soft deleted) tetap terlihat dengan baris merah redup."
+                "term": "Kelola Pengguna dan Akses (Satu Pintu)",
+                "definition": "Menggabungkan pendaftaran akun (sinkron 2 arah dengan Master Pegawai), checklist Matriks CRUD 9 Modul, dan PJS dalam satu modal & satu transaksi database."
             },
             {
-                "term": "Matriks Hak Akses CRUD & Keamanan RBAC",
-                "definition": "Pengaturan izin spesifik per pengguna di 9 modul aplikasi. Akses Pengaturan Sistem & Data Master tidak dimunculkan di matriks karena mutlak milik Super Admin."
+                "term": "4 Grup Menu Data Master (13 Tabel)",
+                "definition": "1) Organisasi & SDM (Departemen, Pegawai, Peran); 2) Persuratan & Dokumen (Jenis Surat, Tipe Dokumen, Status & Kerahasiaan, Instruksi Disposisi); 3) Rapat (Jenis, Ruang, Platform); 4) KPI (Kategori, Periode, Satuan Ukur)."
             },
             {
-                "term": "PJS (Penanggung Jawab Sementara)",
-                "definition": "Pelimpahan wewenang pimpinan (seperti Approval Surat dan Disposisi) ke staf pilihan berdasarkan Tanggal Mulai s.d. Selesai yang otomatis gugur setelah masa tugas berakhir."
-            },
-            {
-                "term": "Log Aktivitas / Audit Trail (Old vs New Value)",
-                "definition": "Rekaman otomatis seluruh aksi tambah, ubah, hapus, dan unduh lengkap dengan IP Address serta dialog perbandingan nilai lama vs nilai baru."
-            },
-            {
-                "term": "Ringkasan 10 Data Master",
-                "definition": "Meliputi Master Peran (Role), Departemen, Pegawai, Tipe Dokumen, Jenis Rapat, Ruang Rapat, Platform Rapat, Kategori KPI, Periode KPI, dan Instruksi Disposisi untuk mencegah kesalahan ketik."
+                "term": "Log Aktivitas (Audit Trail)",
+                "definition": "Merekam seluruh perubahan data (Old vs New Value), unduhan berkas, dan aktivitas login/logout beserta alamat IP."
             }
         ],
         "outputs": [
-            "Akun pengguna terkelola rapi dengan kata sandi awal otomatis sama dengan email serta hak akses presisi.",
-            "Rekam jejak Audit Trail yang utuh dan referensi Data Master yang seragam di seluruh aplikasi."
+            "Pengelolaan pengguna & hak akses yang atomik, cepat, dan bebas kebocoran izin.",
+            "Struktur 13 Data Master terkelompok rapi tanpa menu sidebar yang berlebihan."
         ]
     },
     {
         "id": "navigation-faq",
-        "title": "Panduan Navigasi Cerdas & FAQ Cepat",
-        "subtitle": "Pintasan navigasi sehari-hari, standar keamanan login, dan jawaban cepat kendala umum pengguna",
+        "title": "Navigasi Cerdas & FAQ SIAK",
+        "subtitle": "Pintasan harian, keamanan berkas OWASP, dan jawaban cepat kendala operasional",
         "iconName": "HelpCircle",
         "routeName": null,
         "requiredPermission": null,
         "superAdminOnly": false,
-        "roles": [
-            "Semua Peran"
-        ],
-        "purpose": "Membantu pengguna menguasai pintasan antarmuka di seluruh halaman aplikasi serta menjawab pertanyaan yang paling sering muncul saat penggunaan harian.",
+        "roles": ["Semua Peran"],
+        "purpose": "Membantu pengguna menguasai pintasan antarmuka SIAK dan menjawab pertanyaan yang sering muncul saat penggunaan operasional sehari-hari.",
         "workflow": [
-            "Gunakan kotak Cari navigasi menu di bagian atas Sidebar hijau untuk melompat cepat ke halaman yang dituju tanpa menggulir daftar menu.",
-            "Pantau angka merah pada ikon Lonceng Notifikasi di pojok kanan atas untuk melihat daftar tugas disposisi, approval surat, atau pembatalan RSVP yang dapat langsung diklik.",
-            "Gunakan FilterBar di atas setiap tabel untuk mencari atau menyaring data, lalu tekan Reset untuk mengembalikan seluruh filter sekaligus."
+            "Gunakan kotak Cari navigasi menu di Sidebar hijau untuk langsung melompat ke halaman yang dituju.",
+            "Pantau ikon Lonceng Notifikasi di kanan atas untuk menindaklanjuti approval surat, disposisi masuk, atau pembaruan RSVP.",
+            "Gunakan FilterBar dan tombol Reset di atas setiap tabel untuk menyaring data secara cepat."
         ],
         "glossary": [
             {
-                "term": "Search Menu Sidebar",
-                "definition": "Kotak pencarian langsung di Sidebar yang otomatis menyaring menu utama (dan sub-menu Pengaturan Sistem untuk Super Admin) sesuai kata kunci."
+                "term": "Keamanan Multiple File Upload (OWASP)",
+                "definition": "Seluruh unggahan disimpan di Private Storage, memvalidasi MIME asli, dan otomatis memblokir file eksekusi berbahaya (.php, .exe, .sh, .js, .svg, dll.)."
             },
             {
-                "term": "Notifikasi Lonceng Interaktif",
-                "definition": "Menampilkan rincian tugas per item beserta status belum/sudah dibaca, waktu relatif, tombol Tandai Semua Dibaca, dan tautan langsung ke halaman terkait."
-            },
-            {
-                "term": "FilterBar & Posisi Kolom Aksi di Kiri",
-                "definition": "Bilah filter terstandarisasi lengkap dengan tombol Reset instan, sementara tombol Aksi (Detail/Mata, Edit, Hapus, Buka) selalu diletakkan konsisten di sisi kiri tabel."
-            },
-            {
-                "term": "Keamanan Captcha Login",
-                "definition": "Verifikasi keamanan pada halaman Login untuk memastikan akses aplikasi dilakukan oleh pengguna sah Komisaris PT BSP."
+                "term": "Zona Waktu WIB (Asia/Jakarta)",
+                "definition": "Seluruh tanggal dokumen, masa aktif PJS, dan waktu cetak PDF menggunakan zona waktu WIB secara akurat tanpa pergeseran tanggal."
             }
         ],
         "outputs": [
-            "Navigasi antar modul lebih cepat tanpa perlu menghafal letak menu.",
-            "Penanganan mandiri terhadap pertanyaan rutin operasional sistem."
+            "Navigasi modul SIAK lebih cepat dan konsisten di seluruh peran.",
+            "Salinan E-Book Panduan SIAK dapat diunduh kapan saja dalam format PDF."
         ],
         "faqs": [
             {
-                "question": "Mengapa tombol Tambah, Edit, atau Hapus tidak muncul di halaman saya?",
-                "answer": "Visibilitas tombol mengikuti izin Matriks Hak Akses (RBAC) yang ditetapkan Super Admin untuk akun Anda (misalnya hanya dicentang izin Lihat tanpa Tambah/Edit/Hapus)."
+                "question": "Mengapa nomor surat tertentu tidak muncul saat saya ingin membuat Lembar Disposisi baru?",
+                "answer": "Dropdown Lembar Disposisi secara otomatis hanya menampilkan surat yang belum pernah didisposisikan agar tidak terjadi duplikasi disposisi pada surat yang sama."
             },
             {
-                "question": "Mengapa rapat yang baru dijadwalkan di Manajemen Rapat belum muncul di halaman E-Notulen?",
-                "answer": "Menu E-Notulen hanya menampilkan rapat yang berstatus Selesai. Setelah rapat selesai digelar, buka menu Manajemen Rapat -> klik E-Notulen pada baris rapat tersebut -> tekan \"Tandai Rapat Selesai & Buka E-Notulen\", lalu simpan catatan poinnya."
+                "question": "Apakah saya harus mengetik 6 poin notulen manual di menu e-Notulen?",
+                "answer": "Tidak perlu. Alur utama e-Notulen di SIAK kini cukup dengan mengunggah satu atau beberapa file notulen bertanda tangan (PDF, Word, Excel, PowerPoint, gambar, atau ZIP) yang langsung dapat dipratinjau dan diunduh."
             },
             {
-                "question": "Saya hanya ingin mengarsipkan scan PDF notulen rapat tahun lalu tanpa mengirim email ke peserta, bagaimana caranya?",
-                "answer": "Buka menu E-Notulen lalu klik \"+ Catat / Unggah Notulen Rapat Lalu\". Rapat lampau langsung tersimpan sebagai Selesai dengan label Arsip Lampau dan tidak mengirimkan email undangan maupun RSVP sama sekali."
+                "question": "Bagaimana cara sistem menghitung Persentase dan Polaritas pada modul KPI?",
+                "answer": "Persentase dihitung otomatis dari Realisasi dibagi Target dikali 100% (contoh: Target 10 Dokumen, Realisasi 5 Dokumen = 50%). Polaritas otomatis bernilai Positif jika Realisasi >= Target dan Negatif jika di bawah Target."
             },
             {
-                "question": "Apa kata sandi awal untuk akun pengguna yang baru didaftarkan Super Admin?",
-                "answer": "Untuk pembuatan pertama kali, kata sandi awal akun otomatis disamakan dengan alamat email pengguna tersebut. Pengguna disarankan segera menggantinya lewat menu Pengaturan Profil di pojok kanan atas."
+                "question": "Di mana pengaturan Hak Akses & PJS sekarang berada?",
+                "answer": "Menu Kelola Pengguna dan Hak Akses & PJS telah disatukan menjadi satu pintu di Kelola Pengguna dan Akses (/users). Klik kolom Akses atau tombol Atur Hak Akses & PJS di dalam form Tambah/Edit Pengguna."
             },
             {
-                "question": "Mengapa Dokumen Master SOP terbitan 3 tahun lalu pindah ke tab Arsip Kadaluarsa?",
-                "answer": "Sistem menerapkan masa retensi otomatis 3 tahun sejak TMT (Tanggal Mulai Berlaku) atau batas kadaluarsa yang ditetapkan, sehingga tab Dokumen Terkendali (Aktif) selalu bersih berisi pedoman yang masih sah."
-            },
-            {
-                "question": "Apa perbedaan tingkat kerahasiaan Biasa, Terbatas, Rahasia, dan Sangat Rahasia?",
-                "answer": "Biasa (Biru): informasi umum perusahaan yang terbuka bagi seluruh pengguna berizin. Terbatas (Kuning): konsumsi internal unit kerja/peserta undangan terkait saja. Rahasia (Oranye): sensitif dan eksklusif bagi Komisaris, Komite Audit, Sekretariat, PJS aktif, atau unit pemilik/tujuan sah (PDF rapat ber-watermark RAHASIA). Sangat Rahasia (Merah Tebal): level tertinggi pada Dokumen Master SOP & Persuratan untuk dokumen strategis/investigasi dengan pembatasan ketat di Private Storage."
-            },
-            {
-                "question": "Apakah saya bisa mengunduh E-Book Panduan Sistem ini sebagai file PDF?",
-                "answer": "Ya. Klik tombol \"Unduh PDF\" di pojok kanan atas halaman panduan ini untuk langsung menyimpan salinan dokumen E-Book Panduan Sistem ber-Kop Komisaris PT BSP dalam format PDF ke perangkat Anda."
+                "question": "Mengapa saya tidak perlu mengisi Departemen Tujuan saat mencatat Surat Masuk?",
+                "answer": "Karena Surat Masuk otomatis ditujukan kepada Komisaris PT Bumi Siak Pusako. Anda cukup mengisi Pengirim (Departemen Asal untuk surat internal atau nama instansi untuk eksternal), Tanggal Surat, Tanggal Diterima, dan lampiran."
             }
         ]
     }

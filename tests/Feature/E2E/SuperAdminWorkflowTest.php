@@ -39,7 +39,7 @@ class SuperAdminWorkflowTest extends TestCase
         $this->fakeTurnstileSuccess();
 
         $admin = User::factory()->create([
-            'name' => 'Super Admin Komisaris',
+            'name' => 'H. Heriyanto, S.H',
             'email' => 'superadmin@bsp.co.id',
             'role' => 'super_admin',
         ]);
@@ -409,7 +409,7 @@ class SuperAdminWorkflowTest extends TestCase
             'effective_date' => '2026-09-05',
             'expired_date' => null,
             'control_status' => 'TERKENDALI',
-            'confidentiality' => 'Terbatas',
+            'confidentiality' => 'Rahasia',
             'file_path' => 'private/documents/sop_010.pdf',
             'created_by' => $admin->id,
         ]);
@@ -441,6 +441,63 @@ class SuperAdminWorkflowTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('documents.data', fn ($items) => count($items) === 1 && $items[0]['id'] === $legacyDoc->id)
                 ->where('availableYears', fn ($years) => in_array(2022, collect($years)->all(), true) && in_array(2026, collect($years)->all(), true))
+            );
+    }
+
+    public function test_super_admin_is_excluded_from_employees_master_data_and_cannot_be_linked(): void
+    {
+        $dept = Department::create(['code' => 'OPS', 'name' => 'Operations']);
+        $admin = User::factory()->create([
+            'name' => 'H. Heriyanto, S.H',
+            'email' => 'superadmin.audit@bsp.com',
+            'role' => 'super_admin',
+            'employee_id' => null,
+        ]);
+
+        $regularEmployee = Employee::create([
+            'name' => 'Pegawai Operasional',
+            'email' => 'pegawai.ops@bsp.co.id',
+            'department_id' => $dept->id,
+            'position' => 'Staf Operasional',
+        ]);
+
+        $this->actingAs($admin);
+
+        // 1. Mendaftarkan akun Super Admin baru meskipun mengirim employee_id tetap tidak tertaut ke tabel employees
+        $this->post(route('users.store'), [
+            'name' => 'Super Admin Cadangan',
+            'email' => 'superadmin2@bsp.com',
+            'role' => 'super_admin',
+            'employee_id' => $regularEmployee->id,
+        ])->assertRedirect(route('users.index'));
+
+        $secondAdmin = User::where('email', 'superadmin2@bsp.com')->firstOrFail();
+        $this->assertNull($secondAdmin->employee_id);
+        $this->assertSame('Pegawai Operasional', $regularEmployee->fresh()->name);
+
+        // 2. Mengubah akun Super Admin juga tetap menjaga employee_id = null
+        $this->put(route('users.update', $secondAdmin->id), [
+            'name' => 'Super Admin Cadangan Revisi',
+            'email' => 'superadmin2@bsp.com',
+            'role' => 'super_admin',
+            'employee_id' => $regularEmployee->id,
+        ])->assertRedirect();
+
+        $this->assertNull($secondAdmin->fresh()->employee_id);
+
+        // 3. Email milik akun Super Admin ditolak masuk ke Data Master Pegawai
+        $this->post(route('employees.store'), [
+            'name' => 'Super Admin Nyasar',
+            'email' => 'superadmin.audit@bsp.com',
+            'department_id' => $dept->id,
+            'position' => 'Administrator',
+        ])->assertSessionHasErrors('email');
+
+        // 4. Daftar Data Master Pegawai (/employees) hanya menampilkan pegawai reguler, bukan Super Admin
+        $this->get(route('employees.index'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('employees.data', fn ($items) => count($items) === 1 && $items[0]['id'] === $regularEmployee->id)
             );
     }
 }

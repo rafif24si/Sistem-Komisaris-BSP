@@ -15,6 +15,7 @@ use App\Models\MeetingRoom;
 use App\Models\MeetingType;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\AttachmentService;
 use App\Services\MeetingMailService;
 use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
@@ -22,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -47,7 +49,7 @@ class MeetingController extends Controller
         $meetingType = $request->input('meeting_type');
         $year = $request->input('year');
 
-        $query = Meeting::with(['creator', 'attendances'])
+        $query = Meeting::with(['creator', 'attendances', 'attachments'])
             ->where('is_past_archive', false);
 
         if ($year) {
@@ -148,7 +150,7 @@ class MeetingController extends Controller
         $meetingType = $request->input('meeting_type');
         $source = $request->input('source', 'all');
 
-        $query = Meeting::with(['creator', 'attendances'])
+        $query = Meeting::with(['creator', 'attendances', 'attachments'])
             ->where('status', 'Selesai')
             ->accessibleBy($user);
 
@@ -234,51 +236,69 @@ class MeetingController extends Controller
         }
 
         $data = $request->validated();
-        $inputMode = $data['input_mode'];
-        $minutesPath = null;
+        $inputMode = $data['input_mode'] ?? 'upload';
 
-        if ($request->hasFile('minutes_attachment')) {
-            $minutesPath = $this->storeMinutesAttachmentFile($request->file('minutes_attachment'));
-        }
-
-        $meetingMode = ($data['meeting_mode'] ?? 'Offline') === 'Online' ? 'Online' : 'Offline';
+        $meetingMode = ($data['meeting_mode'] ?? 'Offline') === 'Offline' ? 'Offline' : 'Online';
         $platform = $meetingMode === 'Online'
             ? (trim((string) ($data['platform'] ?? '')) ?: 'Zoom Meeting')
             : 'Tatap Muka';
 
-        $meeting = Meeting::create([
-            'title' => $data['title'],
-            'letter_number' => ! empty($data['letter_number']) ? trim((string) $data['letter_number']) : null,
-            'sub_agenda' => ! empty($data['sub_agenda']) ? trim((string) $data['sub_agenda']) : null,
-            'meeting_type' => $data['meeting_type'],
-            'meeting_mode' => $meetingMode,
-            'platform' => $platform,
-            'meeting_date_start' => $data['meeting_date_start'],
-            'meeting_date_end' => $data['meeting_date_end'] ?? null,
-            'start_time' => ! empty($data['start_time']) ? substr((string) $data['start_time'], 0, 5) : null,
-            'end_time' => ! empty($data['end_time']) ? substr((string) $data['end_time'], 0, 5) : null,
-            'location' => ! empty($data['location']) ? trim((string) $data['location']) : null,
-            'invitees' => [],
-            'confidentiality' => $data['confidentiality'],
-            'status' => 'Selesai',
-            'is_past_archive' => true,
-            'minutes_attachment_path' => $minutesPath,
-            'created_by' => $user->id,
-        ]);
+        $uploadedFiles = [];
+        if ($request->hasFile('minutes_attachments')) {
+            foreach ((array) $request->file('minutes_attachments') as $f) {
+                if ($f) {
+                    $uploadedFiles[] = $f;
+                }
+            }
+        }
+        if ($request->hasFile('minutes_attachment')) {
+            $uploadedFiles[] = $request->file('minutes_attachment');
+        }
 
-        $modeLabel = $inputMode === 'upload' ? 'Unggah File Notulen' : 'Ketik Manual 6 Poin';
+        $meeting = DB::transaction(function () use ($data, $meetingMode, $platform, $uploadedFiles, $user) {
+            $meeting = Meeting::create([
+                'title' => $data['title'],
+                'letter_number' => ! empty($data['letter_number']) ? trim((string) $data['letter_number']) : null,
+                'sub_agenda' => ! empty($data['sub_agenda']) ? trim((string) $data['sub_agenda']) : null,
+                'meeting_type' => $data['meeting_type'],
+                'meeting_mode' => $meetingMode,
+                'platform' => $platform,
+                'meeting_date_start' => $data['meeting_date_start'],
+                'meeting_date_end' => $data['meeting_date_end'] ?? null,
+                'start_time' => ! empty($data['start_time']) ? substr((string) $data['start_time'], 0, 5) : null,
+                'end_time' => ! empty($data['end_time']) ? substr((string) $data['end_time'], 0, 5) : null,
+                'location' => ! empty($data['location']) ? trim((string) $data['location']) : null,
+                'invitees' => [],
+                'confidentiality' => $data['confidentiality'],
+                'status' => 'Selesai',
+                'is_past_archive' => true,
+                'minutes_attachment_path' => null,
+                'created_by' => $user->id,
+            ]);
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($meeting, $uploadedFiles, 'meetings/minutes', 'notulen', true, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $meeting->update(['minutes_attachment_path' => $stored->first()->stored_path]);
+                }
+            }
+
+            return $meeting;
+        });
+
+        $modeLabel = $inputMode === 'manual' ? 'Catatan Manual' : 'Unggah File Notulen';
         ActivityLogger::log(
             'CREATE_PAST_MEETING_ARCHIVE',
-            "Mencatat arsip notulen rapat lampau ({$modeLabel}): {$meeting->title} ({$meeting->meeting_date_start?->format('Y-m-d')})"
+            "Mencatat arsip notulen rapat ({$modeLabel}): {$meeting->title} ({$meeting->meeting_date_start?->format('Y-m-d')})"
         );
 
         if ($inputMode === 'manual') {
-            return redirect()->route('meetings.show', $meeting->id)
-                ->with('success', 'Arsip rapat lampau berhasil dibuat. Silakan isi 6 poin E-Notulen manual.');
+            return redirect()->route('minutes.show', $meeting->id)
+                ->with('success', 'Arsip rapat berhasil dibuat. Anda dapat mengunggah berkas notulen atau mengisi catatan.');
         }
 
         return redirect()->route('minutes.index')
-            ->with('success', "Arsip notulen rapat '{$meeting->title}' berhasil disimpan.");
+            ->with('success', "Arsip e-Notulen rapat '{$meeting->title}' berhasil disimpan.");
     }
 
     /**
@@ -297,9 +317,12 @@ class MeetingController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki hak akses untuk membuka rapat atau notulen ini.');
         }
 
-        $meeting->load(['creator', 'attendances']);
+        $meeting->load(['creator', 'attendances', 'attachments']);
 
-        $komisarisName = \App\Models\User::where('role', 'komisaris')->orderBy('id')->value('name') ?: 'Komisaris';
+        $komisarisUser = \App\Models\User::where('role', 'komisaris')->orderBy('id')->first();
+        $komisarisName = $komisarisUser
+            ? $komisarisUser->getFormalSignerName()
+            : \App\Models\User::DEFAULT_COMMISSIONER_NAME;
         $directorName = \App\Models\User::where('role', 'direktur')->orderBy('id')->value('name') ?: 'Direktur';
 
         return Inertia::render('Meetings/Show', [
@@ -329,25 +352,31 @@ class MeetingController extends Controller
             $data['platform'] = 'Zoom';
         }
 
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $safeTitle = Str::limit(Str::slug($data['title']), 80, '') ?: 'rapat';
-            $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-            $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $ext = in_array($mimeExt, $allowedExts, true)
-                ? $mimeExt
-                : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-            $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-            $fileName = "rapat_{$safeTitle}_{$uniqueSuffix}.{$ext}";
-
-            $path = $file->storeAs('private/meetings', $fileName, 'local');
-            $data['attachment_path'] = $path;
+        $uploadedFiles = [];
+        if ($request->hasFile('attachments')) {
+            foreach ((array) $request->file('attachments') as $f) {
+                if ($f) {
+                    $uploadedFiles[] = $f;
+                }
+            }
         }
+        if ($request->hasFile('attachment')) {
+            $uploadedFiles[] = $request->file('attachment');
+        }
+        unset($data['attachment'], $data['attachments'], $data['remove_attachment_ids'], $data['is_resend_email']);
 
         $data['status'] = 'Terjadwal';
         $data['created_by'] = Auth::id();
-        $meeting = Meeting::create($data);
+        $meeting = DB::transaction(function () use ($data, $uploadedFiles, $user) {
+            $meeting = Meeting::create($data);
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($meeting, $uploadedFiles, 'meetings', 'rapat', true, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $meeting->update(['attachment_path' => $stored->first()->stored_path]);
+                }
+            }
+            return $meeting;
+        });
 
         // Sinkronisasi daftar peserta ke tabel meeting_attendances (token RSVP unik)
         $attendances = $this->syncMeetingAttendances($meeting);
@@ -394,21 +423,19 @@ class MeetingController extends Controller
             $data['platform'] = 'Zoom';
         }
 
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $safeTitle = Str::limit(Str::slug($data['title']), 80, '') ?: 'rapat';
-            $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-            $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $ext = in_array($mimeExt, $allowedExts, true)
-                ? $mimeExt
-                : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-            $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-            $fileName = "rapat_{$safeTitle}_{$uniqueSuffix}.{$ext}";
-
-            $path = $file->storeAs('private/meetings', $fileName, 'local');
-            $data['attachment_path'] = $path;
+        $removeAttachmentIds = $data['remove_attachment_ids'] ?? [];
+        $uploadedFiles = [];
+        if ($request->hasFile('attachments')) {
+            foreach ((array) $request->file('attachments') as $f) {
+                if ($f) {
+                    $uploadedFiles[] = $f;
+                }
+            }
         }
+        if ($request->hasFile('attachment')) {
+            $uploadedFiles[] = $request->file('attachment');
+        }
+        unset($data['attachment'], $data['attachments'], $data['remove_attachment_ids']);
 
         $oldValues = $meeting->only([
             'title', 'sub_agenda', 'meeting_type', 'meeting_mode', 'platform',
@@ -416,7 +443,21 @@ class MeetingController extends Controller
             'location', 'confidentiality', 'status', 'discussion_points', 'attachment_path',
         ]);
 
-        $meeting->update($data);
+        DB::transaction(function () use ($meeting, $data, $removeAttachmentIds, $uploadedFiles, $user) {
+            $meeting->update($data);
+
+            if (! empty($removeAttachmentIds)) {
+                AttachmentService::deleteByIds($meeting, $removeAttachmentIds);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($meeting, $uploadedFiles, 'meetings', 'rapat', true, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $meeting->update(['attachment_path' => $stored->first()->stored_path]);
+                }
+            }
+        });
+        $meeting->refresh();
 
         // Sinkronisasi daftar peserta & token RSVP
         $attendances = $this->syncMeetingAttendances($meeting);
@@ -535,14 +576,24 @@ class MeetingController extends Controller
         }
         unset($data['sync_additional_points']);
 
+        $removeAttachmentIds = $data['remove_attachment_ids'] ?? [];
+        $uploadedMinutesFiles = [];
+        if ($request->hasFile('minutes_attachments')) {
+            foreach ((array) $request->file('minutes_attachments') as $f) {
+                if ($f) {
+                    $uploadedMinutesFiles[] = $f;
+                }
+            }
+        }
         if ($request->hasFile('minutes_attachment')) {
-            $this->deleteMinutesAttachmentFile($meeting->minutes_attachment_path);
-            $data['minutes_attachment_path'] = $this->storeMinutesAttachmentFile($request->file('minutes_attachment'));
-        } elseif ($request->boolean('remove_minutes_attachment')) {
+            $uploadedMinutesFiles[] = $request->file('minutes_attachment');
+        }
+
+        if ($request->boolean('remove_minutes_attachment')) {
             $this->deleteMinutesAttachmentFile($meeting->minutes_attachment_path);
             $data['minutes_attachment_path'] = null;
         }
-        unset($data['minutes_attachment'], $data['remove_minutes_attachment']);
+        unset($data['minutes_attachment'], $data['minutes_attachments'], $data['remove_minutes_attachment'], $data['remove_attachment_ids']);
 
         // Sinkronisasi discussion_points dan decisions untuk kompatibilitas data lama
         if (! empty($data['minutes_directions']) && empty($data['discussion_points'])) {
@@ -552,7 +603,26 @@ class MeetingController extends Controller
             $data['decisions'] = $data['minutes_decisions'];
         }
 
-        $meeting->update($data);
+        DB::transaction(function () use ($meeting, $data, $removeAttachmentIds, $uploadedMinutesFiles, $user) {
+            $meeting->update($data);
+
+            if (! empty($removeAttachmentIds)) {
+                AttachmentService::deleteByIds($meeting, $removeAttachmentIds);
+            }
+
+            if (! empty($uploadedMinutesFiles)) {
+                $stored = AttachmentService::storeMany($meeting, $uploadedMinutesFiles, 'meetings/minutes', 'notulen', true, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $meeting->update(['minutes_attachment_path' => $stored->first()->stored_path]);
+                }
+            } else {
+                $firstRemaining = $meeting->attachments()->first();
+                if ($firstRemaining && ! $meeting->minutes_attachment_path) {
+                    $meeting->update(['minutes_attachment_path' => $firstRemaining->stored_path]);
+                }
+            }
+        });
+        $meeting->refresh();
         $newValues = $meeting->only($trackedFields);
 
         ActivityLogger::logChange(
@@ -648,8 +718,17 @@ class MeetingController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh lampiran rapat ini.');
         }
 
-        if (! $meeting->attachment_path || ! Storage::disk('local')->exists($meeting->attachment_path)) {
-            abort(404, 'Berkas lampiran rapat tidak ditemukan di server.');
+        $path = $meeting->attachment_path;
+        $matchedAttachment = $path ? $meeting->attachments()->where('stored_path', $path)->first() : null;
+        $downloadName = $matchedAttachment?->original_name ?: ($path ? basename($path) : null);
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            $fallback = $meeting->attachments()->first();
+            if ($fallback && Storage::disk('local')->exists($fallback->stored_path)) {
+                $path = $fallback->stored_path;
+                $downloadName = $fallback->original_name ?: basename($path);
+            } else {
+                abort(404, 'Berkas lampiran rapat tidak ditemukan di server.');
+            }
         }
 
         ActivityLogger::log(
@@ -657,7 +736,7 @@ class MeetingController extends Controller
             "Mengunduh lampiran materi/notulen rapat: {$meeting->title}"
         );
 
-        return Storage::disk('local')->download($meeting->attachment_path, basename($meeting->attachment_path));
+        return Storage::disk('local')->download($path, $downloadName);
     }
 
     /**
@@ -671,8 +750,17 @@ class MeetingController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh file notulen rapat ini.');
         }
 
-        if (! $meeting->minutes_attachment_path || ! Storage::disk('local')->exists($meeting->minutes_attachment_path)) {
-            abort(404, 'Berkas file notulen rapat tidak ditemukan di server.');
+        $path = $meeting->minutes_attachment_path;
+        $matchedAttachment = $path ? $meeting->attachments()->where('stored_path', $path)->first() : null;
+        $downloadName = $matchedAttachment?->original_name ?: null;
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            $fallback = $meeting->attachments()->first();
+            if ($fallback && Storage::disk('local')->exists($fallback->stored_path)) {
+                $path = $fallback->stored_path;
+                $downloadName = $fallback->original_name ?: basename($path);
+            } else {
+                abort(404, 'Berkas file notulen rapat tidak ditemukan di server.');
+            }
         }
 
         ActivityLogger::log(
@@ -680,13 +768,15 @@ class MeetingController extends Controller
             "Mengunduh file dokumen notulen rapat: {$meeting->title}"
         );
 
-        $storedBase = basename($meeting->minutes_attachment_path);
-        $isLegacyHashName = (bool) preg_match('/^[A-Za-z0-9]{40}\.[A-Za-z0-9]+$/', $storedBase);
-        $ext = pathinfo($meeting->minutes_attachment_path, PATHINFO_EXTENSION) ?: 'pdf';
-        $safeBase = Str::slug($meeting->title ?: 'Notulen-Rapat-' . $meeting->id);
-        $downloadName = $isLegacyHashName ? "Notulen_{$safeBase}.{$ext}" : $storedBase;
+        if (! $downloadName) {
+            $storedBase = basename($path);
+            $isLegacyHashName = (bool) preg_match('/^[A-Za-z0-9]{40}\.[A-Za-z0-9]+$/', $storedBase);
+            $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
+            $safeBase = Str::slug($meeting->title ?: 'Notulen-Rapat-' . $meeting->id);
+            $downloadName = $isLegacyHashName ? "Notulen_{$safeBase}.{$ext}" : $storedBase;
+        }
 
-        return Storage::disk('local')->download($meeting->minutes_attachment_path, $downloadName);
+        return Storage::disk('local')->download($path, $downloadName);
     }
 
     /**
@@ -730,7 +820,10 @@ class MeetingController extends Controller
         }
         $fileName = "{$cleanTitle}.pdf";
 
-        $komisarisName = \App\Models\User::where('role', 'komisaris')->orderBy('id')->value('name') ?: 'Komisaris';
+        $komisarisUser = \App\Models\User::where('role', 'komisaris')->orderBy('id')->first();
+        $komisarisName = $komisarisUser
+            ? $komisarisUser->getFormalSignerName()
+            : \App\Models\User::DEFAULT_COMMISSIONER_NAME;
         $directorName = \App\Models\User::where('role', 'direktur')->orderBy('id')->value('name') ?: 'Direktur';
 
         $pdf = Pdf::loadView('pdf.notulen', [
@@ -1016,27 +1109,6 @@ class MeetingController extends Controller
         }
 
         return $meeting->attendances()->orderBy('id')->get();
-    }
-
-    /**
-     * Store physical minutes attachment inside a unique subfolder while keeping sanitized original filename.
-     */
-    private function storeMinutesAttachmentFile(UploadedFile $file): string
-    {
-        $allowedExts = ['pdf', 'doc', 'docx'];
-        $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-        $clientExt = strtolower((string) $file->getClientOriginalExtension());
-        $ext = in_array($mimeExt, $allowedExts, true)
-            ? $mimeExt
-            : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-        $rawBase = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-        $cleanBase = ltrim(trim((string) preg_replace('/[^A-Za-z0-9._\-\s()]+/', '', $rawBase)), '.');
-        $cleanBase = preg_replace('/\s+/', '_', $cleanBase) ?: 'Dokumen_Notulen';
-        $cleanBase = Str::limit($cleanBase, 80, '') ?: 'Dokumen_Notulen';
-        $safeFileName = "{$cleanBase}.{$ext}";
-        $subDir = 'meetings/minutes/' . uniqid('arc_');
-
-        return Storage::disk('local')->putFileAs($subDir, $file, $safeFileName);
     }
 
     /**

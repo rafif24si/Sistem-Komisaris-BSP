@@ -11,18 +11,36 @@ use App\Models\Letter;
 use App\Models\MasterRole;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\AttachmentService;
 use App\Services\NotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class DispositionController extends Controller
 {
+    /**
+     * Check whether a department-scoped user can access a given letter.
+     */
+    private function isLetterInUserDepartment(Letter $letter, User $user): bool
+    {
+        if (! $user->department_id) {
+            return false;
+        }
+        $deptId = (int) $user->department_id;
+
+        return (int) $letter->recipient_department_id === $deptId
+            || (int) $letter->sender_department_id === $deptId
+            || $letter->targetDepartments()->where('departments.id', $deptId)->exists();
+    }
+
     /**
      * Display a listing of dispositions.
      */
@@ -47,11 +65,12 @@ class DispositionController extends Controller
         $year = $request->input('year');
 
         $query = Disposition::with([
-            'letter',
+            'letter.attachments',
             'sender.department',
             'recipient.department',
             'recipients.user.department',
             'recipients.user.employee.department',
+            'attachments',
         ]);
 
         if ($year) {
@@ -87,17 +106,11 @@ class DispositionController extends Controller
                     $lq->where('subject', 'like', "%{$search}%")
                         ->orWhere('letter_number', 'like', "%{$search}%");
                 })
-                ->orWhereHas('recipient', function ($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%");
-                })
-                ->orWhereHas('recipients.user', function ($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%");
-                })
-                ->orWhereHas('sender', function ($uq) use ($search) {
-                    $uq->where('name', 'like', "%{$search}%");
-                })
-                ->orWhere('notes', 'like', "%{$search}%")
-                ->orWhere('completion_notes', 'like', "%{$search}%");
+                    ->orWhereHas('recipient', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('recipients.user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('sender', fn ($uq) => $uq->where('name', 'like', "%{$search}%"))
+                    ->orWhere('notes', 'like', "%{$search}%")
+                    ->orWhere('completion_notes', 'like', "%{$search}%");
             });
         }
 
@@ -111,24 +124,33 @@ class DispositionController extends Controller
 
         $dispositions = $query->orderByDesc('due_date')->orderByDesc('id')->paginate(10)->withQueryString();
 
+        // Hanya tawarkan surat (Masuk, Keluar, Tembusan) yang BELUM pernah didisposisi
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active && ! $canCreateDisposition) {
             $incomingLetters = collect();
         } else {
-            $incomingLettersQuery = Letter::orderByDesc('letter_date')->orderByDesc('id');
+            $incomingLettersQuery = Letter::whereDoesntHave('dispositions')
+                ->orderByDesc('letter_date')
+                ->orderByDesc('id');
+
             if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
                 if ($user->department_id) {
-                    $incomingLettersQuery->where('recipient_department_id', $user->department_id)
-                        ->where(function ($q) {
-                            $q->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
+                    $deptId = (int) $user->department_id;
+                    $incomingLettersQuery->where(function (Builder $dq) use ($deptId) {
+                        $dq->where('recipient_department_id', $deptId)
+                            ->orWhere('sender_department_id', $deptId)
+                            ->orWhereHas('targetDepartments', fn (Builder $sub) => $sub->where('departments.id', $deptId));
+                    })->where(function ($q) {
+                        $q->whereIn('direction', ['incoming', 'cc'])
+                            ->orWhere('approval_status', 'approved');
+                    });
                 } else {
                     $incomingLettersQuery->whereRaw('1 = 0');
                 }
             }
+
             $incomingLetters = $incomingLettersQuery
-                ->limit(50)
-                ->get(['id', 'letter_number', 'subject', 'sender', 'scope', 'direction', 'letter_date']);
+                ->limit(200)
+                ->get(['id', 'letter_number', 'subject', 'sender', 'recipient_institution', 'recipient', 'scope', 'direction', 'letter_date']);
         }
 
         $masterRolesMap = MasterRole::withTrashed()->pluck('name', 'code')->all();
@@ -220,7 +242,7 @@ class DispositionController extends Controller
         $letter = Letter::findOrFail($data['letter_id']);
 
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
-            $isOwnDept = $letter->recipient_department_id && (int) $letter->recipient_department_id === (int) $user->department_id;
+            $isOwnDept = $this->isLetterInUserDepartment($letter, $user);
             $isAllowedOutgoing = $letter->direction !== 'outgoing' || $letter->approval_status === 'approved';
             if (! $isOwnDept || ! $isAllowedOutgoing) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak mendisposisikan surat sah milik departemen Anda sendiri.');
@@ -228,30 +250,42 @@ class DispositionController extends Controller
         }
 
         $recipientIds = $this->extractRecipientIds($data);
-        unset($data['recipient_ids']);
+        unset($data['recipient_ids'], $data['attachments'], $data['remove_attachment_ids']);
 
         $data['from_user_id'] = Auth::id();
         $data['to_user_id'] = $recipientIds[0] ?? null;
         $data['status'] = 'pending';
 
-        $disposition = Disposition::create($data);
+        $uploadedFiles = (array) $request->file('attachments', []);
 
-        foreach ($recipientIds as $uid) {
-            DispositionRecipient::create([
-                'disposition_id' => $disposition->id,
-                'user_id' => $uid,
-                'status' => 'pending',
-            ]);
-        }
+        $disposition = DB::transaction(function () use ($data, $recipientIds, $uploadedFiles, $user) {
+            $disposition = Disposition::create($data);
 
-        // Kirim notifikasi lonceng ke seluruh penerima disposisi
+            foreach ($recipientIds as $uid) {
+                DispositionRecipient::create([
+                    'disposition_id' => $disposition->id,
+                    'user_id' => $uid,
+                    'status' => 'pending',
+                ]);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($disposition, $uploadedFiles, 'dispositions', 'disposisi', false, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $disposition->update(['attachment_path' => $stored->first()->stored_path]);
+                }
+            }
+
+            return $disposition;
+        });
+
         NotificationService::notifyDispositionRecipients($disposition, $recipientIds);
 
         $recipientNames = User::whereIn('id', $recipientIds)->pluck('name')->implode(', ');
 
         ActivityLogger::log(
             'CREATE_DISPOSITION',
-            "Menerbitkan disposisi instruksi '{$disposition->instruction}' (Sifat: {$disposition->urgency}) pada surat {$letter?->letter_number} kepada: {$recipientNames}"
+            "Menerbitkan disposisi instruksi '{$disposition->instruction}' (Sifat Perintah: {$disposition->urgency}) pada surat {$letter?->letter_number} kepada: {$recipientNames}"
         );
 
         return redirect()->route('dispositions.index')
@@ -274,8 +308,7 @@ class DispositionController extends Controller
         if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
             $targetLetterId = $data['letter_id'] ?? $disposition->letter_id;
             $targetLetter = Letter::findOrFail($targetLetterId);
-            $isOwnDept = $targetLetter->recipient_department_id
-                && (int) $targetLetter->recipient_department_id === (int) $user->department_id;
+            $isOwnDept = $this->isLetterInUserDepartment($targetLetter, $user);
             $isAllowedOutgoing = $targetLetter->direction !== 'outgoing' || $targetLetter->approval_status === 'approved';
             if (! $isOwnDept || ! $isAllowedOutgoing) {
                 abort(403, 'Akses Ditolak: Anda hanya berhak menautkan disposisi ke surat sah milik departemen Anda sendiri.');
@@ -283,40 +316,58 @@ class DispositionController extends Controller
         }
 
         $recipientIds = $this->extractRecipientIds($data);
-        unset($data['recipient_ids']);
+        $removeIds = $data['remove_attachment_ids'] ?? [];
+        unset($data['recipient_ids'], $data['attachments'], $data['remove_attachment_ids']);
 
         $data['to_user_id'] = $recipientIds[0] ?? $disposition->to_user_id;
-        $disposition->update($data);
+        $uploadedFiles = (array) $request->file('attachments', []);
+        $toAdd = [];
 
-        $existingUserIds = $disposition->recipients()->pluck('user_id')->map(fn ($id) => (int) $id)->all();
-        $toAdd = array_values(array_diff($recipientIds, $existingUserIds));
-        $toRemove = array_values(array_diff($existingUserIds, $recipientIds));
+        DB::transaction(function () use ($disposition, $data, $recipientIds, $removeIds, $uploadedFiles, $user, &$toAdd) {
+            $disposition->update($data);
 
-        if (! empty($toRemove)) {
-            $disposition->recipients()->whereIn('user_id', $toRemove)->delete();
-        }
+            $existingUserIds = $disposition->recipients()->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+            $toAdd = array_values(array_diff($recipientIds, $existingUserIds));
+            $toRemove = array_values(array_diff($existingUserIds, $recipientIds));
 
-        foreach ($toAdd as $uid) {
-            DispositionRecipient::firstOrCreate(
-                ['disposition_id' => $disposition->id, 'user_id' => $uid],
-                ['status' => 'pending']
-            );
-        }
+            if (! empty($toRemove)) {
+                $disposition->recipients()->whereIn('user_id', $toRemove)->delete();
+            }
 
-        // Hitung ulang status agregat disposisi berdasarkan status aktual seluruh penerima tersisa
-        $remainingRecipients = $disposition->recipients()->get();
-        if ($remainingRecipients->count() > 0) {
-            $allCompleted = $remainingRecipients->every(fn ($r) => $r->status === 'completed');
-            $anyProgressed = $remainingRecipients->contains(fn ($r) => in_array($r->status, ['in_progress', 'completed'], true));
-            $aggregateStatus = $allCompleted ? 'completed' : ($anyProgressed ? 'in_progress' : 'pending');
+            foreach ($toAdd as $uid) {
+                DispositionRecipient::firstOrCreate(
+                    ['disposition_id' => $disposition->id, 'user_id' => $uid],
+                    ['status' => 'pending']
+                );
+            }
 
-            $disposition->update([
-                'status' => $aggregateStatus,
-                'completed_at' => $allCompleted ? ($disposition->completed_at ?? Carbon::now()) : null,
-            ]);
-        }
+            $remainingRecipients = $disposition->recipients()->get();
+            if ($remainingRecipients->count() > 0) {
+                $allCompleted = $remainingRecipients->every(fn ($r) => $r->status === 'completed');
+                $anyProgressed = $remainingRecipients->contains(fn ($r) => in_array($r->status, ['in_progress', 'completed'], true));
+                $aggregateStatus = $allCompleted ? 'completed' : ($anyProgressed ? 'in_progress' : 'pending');
 
-        // Notifikasi ulang penerima yang baru ditambahkan
+                $disposition->update([
+                    'status' => $aggregateStatus,
+                    'completed_at' => $allCompleted ? ($disposition->completed_at ?? Carbon::now()) : null,
+                ]);
+            }
+
+            if (! empty($removeIds)) {
+                AttachmentService::deleteByIds($disposition, $removeIds);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($disposition, $uploadedFiles, 'dispositions', 'disposisi', false, $user->id);
+                if ($stored->isNotEmpty()) {
+                    $disposition->update(['attachment_path' => $stored->first()->stored_path]);
+                }
+            } else {
+                $firstRemaining = $disposition->attachments()->first();
+                $disposition->update(['attachment_path' => $firstRemaining?->stored_path]);
+            }
+        });
+
         if (! empty($toAdd)) {
             NotificationService::notifyDispositionRecipients($disposition, $toAdd);
         }
@@ -331,7 +382,7 @@ class DispositionController extends Controller
     }
 
     /**
-     * Update disposition completion status and notes (per-recipient and aggregate).
+     * Update disposition completion status, notes, and optional signed attachments.
      */
     public function updateStatus(DispositionCompletionRequest $request, Disposition $disposition): RedirectResponse
     {
@@ -350,46 +401,54 @@ class DispositionController extends Controller
 
         $data = $request->validated();
         $completedAt = $data['status'] === 'completed' ? Carbon::now() : null;
+        $uploadedFiles = (array) $request->file('attachments', []);
 
-        if ($recipientRow) {
-            $recipientRow->update([
-                'status' => $data['status'],
-                'completion_notes' => $data['completion_notes'] ?? $recipientRow->completion_notes,
-                'completed_at' => $completedAt,
-            ]);
-        }
-
-        // Hitung status agregat lembar disposisi dari seluruh penerima:
-        // jika user merupakan salah satu penerima di tabel pivot, perbarui hanya status dirinya lalu agregasikan semua penerima
-        $allRecipients = $disposition->recipients()->get();
-        if ($allRecipients->count() > 0 && ($recipientRow || ! $isSenderOrAdmin)) {
-            $allCompleted = $allRecipients->every(fn ($r) => $r->status === 'completed');
-            $anyProgressed = $allRecipients->contains(fn ($r) => in_array($r->status, ['in_progress', 'completed'], true));
-            $aggregateStatus = $allCompleted ? 'completed' : ($anyProgressed ? 'in_progress' : 'pending');
-
-            $disposition->update([
-                'status' => $aggregateStatus,
-                'completion_notes' => $data['completion_notes'] ?? $disposition->completion_notes,
-                'completed_at' => $allCompleted ? Carbon::now() : null,
-            ]);
-        } else {
-            $disposition->update([
-                'status' => $data['status'],
-                'completion_notes' => $data['completion_notes'] ?? $disposition->completion_notes,
-                'completed_at' => $completedAt,
-            ]);
-
-            foreach ($allRecipients as $row) {
-                $rowUpdate = [
+        DB::transaction(function () use ($disposition, $recipientRow, $isSenderOrAdmin, $data, $completedAt, $uploadedFiles, $user) {
+            if ($recipientRow) {
+                $recipientRow->update([
                     'status' => $data['status'],
+                    'completion_notes' => $data['completion_notes'] ?? $recipientRow->completion_notes,
                     'completed_at' => $completedAt,
-                ];
-                if (empty($row->completion_notes) && ! empty($data['completion_notes'])) {
-                    $rowUpdate['completion_notes'] = $data['completion_notes'];
-                }
-                $row->update($rowUpdate);
+                ]);
             }
-        }
+
+            $allRecipients = $disposition->recipients()->get();
+            if ($allRecipients->count() > 0 && ($recipientRow || ! $isSenderOrAdmin)) {
+                $allCompleted = $allRecipients->every(fn ($r) => $r->status === 'completed');
+                $anyProgressed = $allRecipients->contains(fn ($r) => in_array($r->status, ['in_progress', 'completed'], true));
+                $aggregateStatus = $allCompleted ? 'completed' : ($anyProgressed ? 'in_progress' : 'pending');
+
+                $disposition->update([
+                    'status' => $aggregateStatus,
+                    'completion_notes' => $data['completion_notes'] ?? $disposition->completion_notes,
+                    'completed_at' => $allCompleted ? Carbon::now() : null,
+                ]);
+            } else {
+                $disposition->update([
+                    'status' => $data['status'],
+                    'completion_notes' => $data['completion_notes'] ?? $disposition->completion_notes,
+                    'completed_at' => $completedAt,
+                ]);
+
+                foreach ($allRecipients as $row) {
+                    $rowUpdate = [
+                        'status' => $data['status'],
+                        'completed_at' => $completedAt,
+                    ];
+                    if (empty($row->completion_notes) && ! empty($data['completion_notes'])) {
+                        $rowUpdate['completion_notes'] = $data['completion_notes'];
+                    }
+                    $row->update($rowUpdate);
+                }
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($disposition, $uploadedFiles, 'dispositions', 'disposisi', false, $user->id);
+                if ($stored->isNotEmpty() && ! $disposition->attachment_path) {
+                    $disposition->update(['attachment_path' => $stored->first()->stored_path]);
+                }
+            }
+        });
 
         ActivityLogger::log(
             'UPDATE_DISPOSITION_STATUS',
@@ -451,6 +510,7 @@ class DispositionController extends Controller
         $fileName = "Lembar_Disposisi_{$safeLetterNum}.pdf";
 
         $sender = $disposition->sender;
+        $signerName = $sender ? $sender->getFormalSignerName() : User::DEFAULT_COMMISSIONER_NAME;
         $senderTitle = $sender?->position
             ?: ($sender?->role && $sender->role !== 'super_admin'
                 ? (MasterRole::withTrashed()->where('code', $sender->role)->value('name')
@@ -462,6 +522,7 @@ class DispositionController extends Controller
             'allInstructions' => $allInstructions,
             'bspLogoBase64' => $bspLogoBase64,
             'skkLogoBase64' => $skkLogoBase64,
+            'signerName' => $signerName,
             'senderTitle' => $senderTitle,
             'printedAt' => now()->locale('id')->isoFormat('D MMMM Y, HH:mm') . ' WIB',
         ])->setPaper('a4', 'portrait');

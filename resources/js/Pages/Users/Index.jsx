@@ -7,9 +7,21 @@ import UserModal from '@/Components/Users/UserModal';
 import UserTableRow from '@/Components/Users/UserTableRow';
 import { Plus, Users as UsersIcon } from 'lucide-react';
 
-export default function Index({ users = { data: [] }, departments = [], employees = [], roles = [], allRolesMap = {}, filters = {} }) {
+export default function Index({
+    users = { data: [] },
+    departments = [],
+    employees = [],
+    roles = [],
+    allRolesMap = {},
+    allPermissions = [],
+    rolePresets = {},
+    activePjsRoles = {},
+    departmentScopedRoleCodes = [],
+    filters = {},
+}) {
     const currentUser = usePage().props.auth?.user || {};
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [modalInitialView, setModalInitialView] = useState('form');
     const [selectedUser, setSelectedUser] = useState(null);
     const [search, setSearch] = useState(filters?.search || '');
     const [roleFilter, setRoleFilter] = useState(filters?.role || '');
@@ -58,6 +70,7 @@ export default function Index({ users = { data: [] }, departments = [], employee
         { key: 'identity', label: 'Nama & Email' },
         { key: 'role', label: 'Peran (Role)' },
         { key: 'department', label: 'Unit Kerja / Departemen' },
+        { key: 'access', label: 'Akses' },
         { key: 'registered', label: 'Terdaftar' },
     ];
 
@@ -66,11 +79,11 @@ export default function Index({ users = { data: [] }, departments = [], employee
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Kelola Pengguna Sistem</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Otoritas Super Admin: Manajemen akun, penugasan peran, dan unit kerja PT BSP</p>
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight">Kelola Pengguna dan Akses</h2>
+                        <p className="text-xs text-gray-500 mt-0.5">Manajemen satu pintu akun pengguna, matriks hak akses (RBAC), dan penugasan PJS pada SIAK PT BSP</p>
                     </div>
                     <button
-                        onClick={() => { setSelectedUser(null); setIsModalOpen(true); }}
+                        onClick={() => { setSelectedUser(null); setModalInitialView('form'); setIsModalOpen(true); }}
                         className="inline-flex items-center rounded-lg bg-[#194f2b] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#123b20]"
                     >
                         <Plus className="me-1.5 h-4 w-4" />
@@ -79,7 +92,7 @@ export default function Index({ users = { data: [] }, departments = [], employee
                 </div>
             }
         >
-            <Head title="Kelola Pengguna - Komisaris PT BSP" />
+            <Head title="Kelola Pengguna dan Akses - SIAK PT BSP" />
 
             <FilterBar
                 search={search}
@@ -133,7 +146,9 @@ export default function Index({ users = { data: [] }, departments = [], employee
                         currentUser={currentUser}
                         roles={roles}
                         allRolesMap={allRolesMap}
-                        onEdit={(user) => { setSelectedUser(user); setIsModalOpen(true); }}
+                        totalPermissions={allPermissions.length || 29}
+                        onEdit={(user) => { setSelectedUser(user); setModalInitialView('form'); setIsModalOpen(true); }}
+                        onEditAccess={(user) => { setSelectedUser(user); setModalInitialView('access'); setIsModalOpen(true); }}
                         onDelete={handleDelete}
                         onRestore={handleRestore}
                     />
@@ -144,10 +159,15 @@ export default function Index({ users = { data: [] }, departments = [], employee
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 user={selectedUser}
+                initialView={modalInitialView}
                 departments={departments}
                 employees={employees}
                 roles={roles}
                 allRolesMap={allRolesMap}
+                allPermissions={allPermissions}
+                rolePresets={rolePresets}
+                activePjsRoles={activePjsRoles}
+                departmentScopedRoleCodes={departmentScopedRoleCodes}
             />
         </AuthenticatedLayout>
     );

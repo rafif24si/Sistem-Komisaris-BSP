@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import StatusBadge from '@/Components/StatusBadge';
 import ActionButtons from '@/Components/Common/ActionButtons';
 import { formatDate } from '@/Utils/dateHelper';
-import { CheckSquare, ArrowDownLeft, ArrowUpRight, Copy } from 'lucide-react';
+import { CheckSquare, ArrowDownLeft, ArrowUpRight, Copy, Paperclip } from 'lucide-react';
 
 export default function InternalTableRow({
     letter,
@@ -19,6 +19,15 @@ export default function InternalTableRow({
     const isLockedOutgoing = letter.direction === 'outgoing' && letter.approval_status === 'approved' && authUser?.role !== 'super_admin';
     const allowEdit = (canEdit ?? canManage) && !isLockedOutgoing;
     const allowDelete = (canDelete ?? canManage) && !isLockedOutgoing;
+
+    const targetDepts = Array.isArray(letter.target_departments) ? letter.target_departments : [];
+    const deptLabel = letter.direction === 'incoming'
+        ? (letter.sender_department?.code ? `Asal: ${letter.sender_department.code}` : 'Asal: Internal')
+        : letter.direction === 'outgoing' && targetDepts.length > 0
+            ? `Tujuan: ${targetDepts.map((d) => d.code).join(', ')}`
+            : `Tujuan: ${letter.recipient_department?.code || '-'}`;
+
+    const attachmentCount = Array.isArray(letter.attachments) ? letter.attachments.length : (letter.file_path ? 1 : 0);
 
     return (
         <tr className="hover:bg-slate-50/80 transition-colors">
@@ -59,15 +68,69 @@ export default function InternalTableRow({
             </td>
             <td className="px-6 py-4">
                 <div className="font-semibold text-gray-900 text-xs line-clamp-1">{letter.subject}</div>
-                <div className="flex items-center space-x-2 mt-1">
-                    <span className="text-[10px] font-mono text-gray-400 uppercase">{letter.letter_type_code}</span>
-                    <span className="text-gray-300">•</span>
-                    <span className="text-xs text-emerald-800 font-medium">Dept: {letter.recipient_department?.code || '-'}</span>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    {(letter.letter_type?.code || letter.letter_type_code) && (
+                        <span className="text-[10px] font-mono text-gray-500 uppercase bg-gray-100 px-1.5 py-0.5 rounded">
+                            {letter.letter_type?.code || letter.letter_type_code}
+                        </span>
+                    )}
+                    <span className="text-xs text-emerald-800 font-medium">{deptLabel}</span>
+                    {attachmentCount > 0 && (
+                        <span className="inline-flex items-center text-[10px] text-slate-500">
+                            <Paperclip className="h-3 w-3 me-0.5" />{attachmentCount}
+                        </span>
+                    )}
                 </div>
             </td>
             <td className="px-6 py-4 whitespace-nowrap text-xs">
-                <div><span className="text-gray-400">Dari:</span> <span className="font-medium text-gray-800">{letter.sender}</span></div>
-                <div className="mt-0.5"><span className="text-gray-400">Kepada:</span> <span className="font-medium text-gray-800">{letter.recipient}</span></div>
+                {letter.direction === 'incoming' ? (
+                    <>
+                        <div>
+                            <span className="text-gray-400">Asal:</span>{' '}
+                            <span className="font-medium text-gray-800">
+                                {letter.sender_department ? `${letter.sender_department.code} - ${letter.sender_department.name}` : letter.sender}
+                            </span>
+                        </div>
+                        {letter.sender_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600">
+                                <span className="text-gray-400">PIC Pengirim:</span> <span className="font-medium">{letter.sender_pic}</span>
+                            </div>
+                        )}
+                    </>
+                ) : letter.direction === 'outgoing' ? (
+                    <>
+                        <div>
+                            <span className="text-gray-400">Tujuan:</span>{' '}
+                            <span className="font-medium text-gray-800">{letter.recipient}</span>
+                        </div>
+                        {letter.recipient_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600">
+                                <span className="text-gray-400">PIC Penerima:</span> <span className="font-medium">{letter.recipient_pic}</span>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <>
+                        <div>
+                            <span className="text-gray-400">Asal:</span>{' '}
+                            <span className="font-medium text-gray-800">
+                                {letter.sender_department ? `${letter.sender_department.code} - ${letter.sender_department.name}` : letter.sender}
+                            </span>
+                        </div>
+                        {letter.sender_pic && (
+                            <div className="mt-0.5 text-[11px] text-gray-600">
+                                <span className="text-gray-400">PIC Pengirim:</span> <span className="font-medium">{letter.sender_pic}</span>
+                            </div>
+                        )}
+                        <div className="mt-0.5 text-[11px] text-gray-600">
+                            <span className="text-gray-400">Tujuan Asli:</span>{' '}
+                            <span className="font-medium text-gray-800">
+                                {letter.recipient_department ? letter.recipient_department.code : '-'}
+                                {letter.recipient ? ` — ${letter.recipient}` : ''}
+                            </span>
+                        </div>
+                    </>
+                )}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
                 <StatusBadge status={letter.confidentiality} type="confidentiality" />

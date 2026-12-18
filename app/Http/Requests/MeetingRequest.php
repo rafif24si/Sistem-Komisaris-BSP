@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\AttachmentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,7 @@ class MeetingRequest extends FormRequest
             'location' => ['required', 'string', 'max:255'],
             'invitees' => ['required', 'array', 'min:1'],
             'invitees.*' => ['required', 'email'],
-            'confidentiality' => ['required', Rule::in(['Biasa', 'Terbatas', 'Rahasia'])],
+            'confidentiality' => ['required', Rule::in(['Umum', 'Terbatas'])],
             'status' => [$this->route('meeting') ? 'required' : 'nullable', Rule::in(['Terjadwal', 'Selesai', 'Dibatalkan'])],
             'minutes_attendees' => ['nullable', 'string'],
             'minutes_basis' => ['nullable', 'string'],
@@ -47,12 +48,11 @@ class MeetingRequest extends FormRequest
             'minutes_directions' => ['nullable', 'string'],
             'minutes_responses' => ['nullable', 'string'],
             'minutes_decisions' => ['nullable', 'string'],
-            'attachment' => [
-                'nullable',
-                'file',
-                'mimes:pdf,doc,docx,xls,xlsx,jpg,png',
-                'max:10240',
-            ],
+            'attachment' => ['nullable', 'file', 'max:10240', AttachmentService::safeFileRule(true)],
+            'attachments' => ['nullable', 'array', 'max:15'],
+            'attachments.*' => ['file', 'max:10240', AttachmentService::safeFileRule(true)],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => ['integer'],
             'is_resend_email' => ['nullable', 'boolean'],
         ];
     }
@@ -61,15 +61,16 @@ class MeetingRequest extends FormRequest
     {
         return [
             'title.required' => 'Perihal / Agenda rapat wajib diisi.',
-            'meeting_type.required' => 'Jenis rapat audit wajib dipilih.',
-            'meeting_date_start.required' => 'Tanggal mulai pelaksanaan rapat wajib diisi.',
-            'meeting_date_end.after_or_equal' => 'Tanggal selesai rapat tidak boleh mendahului tanggal mulai.',
+            'meeting_type.required' => 'Jenis rapat wajib dipilih.',
+            'meeting_date_start.required' => 'Tanggal rapat wajib diisi.',
+            'meeting_date_end.after_or_equal' => 'Tanggal selesai rapat tidak boleh mendahului tanggal rapat.',
             'start_time.required' => 'Waktu mulai rapat wajib diisi.',
             'location.required' => 'Ruangan atau tautan online rapat wajib diisi.',
             'invitees.required' => 'Daftar undangan / peserta rapat minimal 1 orang.',
             'invitees.*.email' => 'Setiap alamat peserta harus berupa format email yang valid.',
-            'attachment.mimes' => 'Format file materi harus berupa: pdf, doc, docx, xls, xlsx, jpg, atau png.',
+            'confidentiality.in' => 'Sifat rapat harus berupa Umum atau Terbatas.',
             'attachment.max' => 'Ukuran file lampiran maksimal 10MB.',
+            'attachments.*.max' => 'Ukuran setiap file lampiran maksimal 10MB.',
         ];
     }
 }

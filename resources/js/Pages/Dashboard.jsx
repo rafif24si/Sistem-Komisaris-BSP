@@ -14,6 +14,7 @@ export default function Dashboard({
     stats = {},
     monthlyMovements = [],
     departmentDistribution = [],
+    departmentDistributionByCategory = null,
     upcomingMeetings = [],
     recentActivities = [],
 }) {
@@ -30,10 +31,7 @@ export default function Dashboard({
     const rawDepartment = user?.department || user?.employee?.department;
     const dashboardDeptLabel = rawDepartment?.name || null;
 
-    const greetingName =
-        user?.role === 'super_admin' && (!user?.name || /spi/i.test(user?.name))
-            ? 'Super Administrator Komisaris'
-            : user?.name || 'Pengguna';
+    const greetingName = user?.name || 'Pengguna';
 
     const formatDate = (dateStr) => {
         if (!dateStr) return '-';
@@ -59,7 +57,7 @@ export default function Dashboard({
                 </div>
             }
         >
-            <Head title="Dashboard - Sistem Integrasi Komisaris PT BSP" />
+            <Head title="Dashboard - SIAK PT Bumi Siak Pusako" />
 
             <div className="space-y-6">
                 {/* Hero Greeting Card */}
@@ -72,11 +70,11 @@ export default function Dashboard({
                                 {dashboardDeptLabel ? ` • ${dashboardDeptLabel}` : ''}
                             </span>
                         </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                            Selamat Datang, {greetingName}!
+                        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                            Selamat Datang di SIAK, {greetingName}
                         </h1>
-                        <p className="mt-2 text-sm text-emerald-100/90 leading-relaxed">
-                            Monitoring statistik persuratan, distribusi departemen, kepatuhan dokumen, agenda rapat, dan koordinasi pengawasan Komisaris PT Bumi Siak Pusako.
+                        <p className="mt-1.5 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                            SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako — monitoring statistik persuratan, disposisi, dokumen pedoman, agenda rapat, dan e-Notulen.
                         </p>
                     </div>
                 </div>
@@ -88,7 +86,7 @@ export default function Dashboard({
                     departments={departments}
                 />
 
-                {/* 6 Metric Summary Cards */}
+                {/* 8 Metric Summary Cards */}
                 <DashboardSummaryCards stats={stats} />
 
                 {/* 2-Column Data Visualizations (Bar Chart & Donut Chart) */}
@@ -99,6 +97,7 @@ export default function Dashboard({
                     />
                     <DepartmentDistributionChart
                         data={departmentDistribution}
+                        dataByCategory={departmentDistributionByCategory}
                     />
                 </div>
 

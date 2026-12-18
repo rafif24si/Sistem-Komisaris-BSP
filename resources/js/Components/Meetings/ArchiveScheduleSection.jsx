@@ -57,7 +57,7 @@ export default function ArchiveScheduleSection({ data, setData, errors, meetingP
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <InputLabel htmlFor="archive_date_start" value="Tanggal Pelaksanaan (Mulai)" />
+                    <InputLabel htmlFor="archive_date_start" value="Tanggal Rapat" />
                     <TextInput
                         id="archive_date_start"
                         type="date"

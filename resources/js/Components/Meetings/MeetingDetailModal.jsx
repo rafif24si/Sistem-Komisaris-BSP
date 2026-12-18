@@ -27,7 +27,7 @@ export default function MeetingDetailModal({ isOpen, onClose, meeting = null }) 
                     <div className="flex items-center space-x-2.5">
                         <Calendar className="h-5 w-5 text-emerald-300" />
                         <div>
-                            <h3 className="text-base font-bold">Detail Jadwal Rapat & E-Notulen</h3>
+                            <h3 className="text-base font-bold">Detail Jadwal Rapat &amp; e-Notulen</h3>
                             <p className="text-xs text-emerald-200">
                                 {meeting.meeting_type} • Komisaris PT Bumi Siak Pusako
                             </p>
@@ -76,13 +76,13 @@ export default function MeetingDetailModal({ isOpen, onClose, meeting = null }) 
                             </p>
                         </div>
 
-                        {/* 3. Kerahasiaan */}
+                        {/* 3. Sifat Rapat */}
                         <div className="space-y-1">
-                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Kerahasiaan</span>
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Sifat Rapat</span>
                             <div>
                                 <StatusBadge status={meeting.confidentiality} type="confidentiality" />
                             </div>
-                            <p className="text-[10px] text-gray-500 leading-tight">Sifat Informasi</p>
+                            <p className="text-[10px] text-gray-500 leading-tight">Akses Rapat</p>
                         </div>
 
                         {/* 4. Status Rapat */}

@@ -53,7 +53,7 @@ class GuideController extends Controller
             'isSuperAdmin' => $isSuperAdmin,
             'skkLogoBase64' => $skkLogoBase64,
             'bspLogoBase64' => $bspLogoBase64,
-            'downloadedBy' => Auth::user()?->name ?? 'Pengguna Sistem',
+            'downloadedBy' => Auth::user() ? Auth::user()->getFormalSignerName() : \App\Models\User::DEFAULT_COMMISSIONER_NAME,
             'downloadedAt' => now()->locale('id')->isoFormat('D MMMM Y, HH:mm') . ' WIB',
         ])->setPaper('a4', 'portrait');
 

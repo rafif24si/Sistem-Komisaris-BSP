@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MasterDocument extends Model
@@ -22,7 +23,9 @@ class MasterDocument extends Model
         'effective_date',
         'expired_date',
         'control_status',
+        'document_status_id',
         'confidentiality',
+        'classification_id',
         'file_path',
         'created_by',
     ];
@@ -50,6 +53,21 @@ class MasterDocument extends Model
         return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
+    public function classification(): BelongsTo
+    {
+        return $this->belongsTo(DocumentClassification::class, 'classification_id')->withTrashed();
+    }
+
+    public function documentStatus(): BelongsTo
+    {
+        return $this->belongsTo(DocumentStatus::class, 'document_status_id')->withTrashed();
+    }
+
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(FileAttachment::class, 'attachable')->latest('id');
+    }
+
     /**
      * Automatically transition controlled/uncontrolled master documents past 3-year retention to KADALUARSA.
      */
@@ -71,6 +89,8 @@ class MasterDocument extends Model
             })
             ->get();
 
+        $expiredStatusId = DocumentStatus::where('code', 'KADALUARSA')->value('id');
+
         foreach ($expiredDocs as $doc) {
             $resolvedExpiredDate = $doc->expired_date
                 ? $doc->expired_date->format('Y-m-d')
@@ -78,6 +98,7 @@ class MasterDocument extends Model
 
             $doc->update([
                 'control_status' => 'KADALUARSA',
+                'document_status_id' => $expiredStatusId ?? $doc->document_status_id,
                 'expired_date' => $resolvedExpiredDate,
             ]);
 

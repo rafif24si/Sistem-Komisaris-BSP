@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\MasterDocumentRequest;
 use App\Models\Department;
+use App\Models\DocumentClassification;
+use App\Models\DocumentStatus;
 use App\Models\DocumentType;
 use App\Models\MasterDocument;
 use App\Services\ActivityLogger;
+use App\Services\AttachmentService;
 use App\Services\DocumentNumberService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +42,7 @@ class MasterDocumentController extends Controller
         $documentTypeId = $request->input('document_type_id') ?? $request->input('document_type');
         $confidentiality = $request->input('confidentiality');
 
-        $query = MasterDocument::with(['department', 'creator', 'documentType']);
+        $query = MasterDocument::with(['department', 'creator', 'documentType', 'classification', 'documentStatus', 'attachments']);
 
         if ($tab === 'expired') {
             $query->where('control_status', 'KADALUARSA');
@@ -76,6 +79,8 @@ class MasterDocumentController extends Controller
 
         $documents = $query->latest('effective_date')->paginate(10)->withQueryString();
         $documentTypes = DocumentType::where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']);
+        $classifications = DocumentClassification::where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']);
+        $documentStatuses = DocumentStatus::where('is_active', true)->orderBy('id')->get(['id', 'code', 'name']);
 
         $yearsQuery = MasterDocument::whereNotNull('effective_date');
         if ($tab === 'expired') {
@@ -102,6 +107,8 @@ class MasterDocumentController extends Controller
             'documents' => $documents,
             'departments' => Department::orderBy('name')->get(['id', 'code', 'name']),
             'documentTypes' => $documentTypes,
+            'classifications' => $classifications,
+            'documentStatuses' => $documentStatuses,
             'availableYears' => $availableYears,
             'filters' => [
                 'tab' => $tab,
@@ -132,6 +139,69 @@ class MasterDocumentController extends Controller
     }
 
     /**
+     * Resolve classification_id <-> confidentiality from Data Master.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function resolveClassification(array $data, ?MasterDocument $existing = null): array
+    {
+        if (! empty($data['classification_id'])) {
+            $cls = DocumentClassification::withTrashed()->find((int) $data['classification_id']);
+            if ($cls) {
+                $data['classification_id'] = $cls->id;
+                $data['confidentiality'] = $cls->name;
+            }
+        } else {
+            $conf = (string) ($data['confidentiality'] ?? $existing?->confidentiality ?? 'Biasa');
+            $cls = DocumentClassification::where('name', $conf)->first()
+                ?? DocumentClassification::where('code', 'BIASA')->first();
+            $data['confidentiality'] = $cls ? $cls->name : $conf;
+            $data['classification_id'] = $cls?->id;
+        }
+
+        if (! empty($data['document_status_id'])) {
+            $statusModel = DocumentStatus::withTrashed()->find((int) $data['document_status_id']);
+            if ($statusModel) {
+                $data['document_status_id'] = $statusModel->id;
+                $data['control_status'] = $statusModel->code;
+            }
+        } else {
+            $code = (string) ($data['control_status'] ?? $existing?->control_status ?? 'TERKENDALI');
+            $statusModel = DocumentStatus::where('code', $code)->first()
+                ?? DocumentStatus::where('code', 'TERKENDALI')->first();
+            $data['control_status'] = $statusModel ? $statusModel->code : $code;
+            $data['document_status_id'] = $statusModel?->id;
+        }
+
+        unset($data['file'], $data['attachments'], $data['remove_attachment_ids']);
+
+        return $data;
+    }
+
+    /**
+     * Collect uploaded files from attachments[] and legacy file input.
+     *
+     * @return array<int, \Illuminate\Http\UploadedFile>
+     */
+    private function collectUploadedFiles(Request $request): array
+    {
+        $files = [];
+        if ($request->hasFile('attachments')) {
+            foreach ((array) $request->file('attachments') as $f) {
+                if ($f) {
+                    $files[] = $f;
+                }
+            }
+        }
+        if ($request->hasFile('file')) {
+            $files[] = $request->file('file');
+        }
+
+        return $files;
+    }
+
+    /**
      * Store a newly created master document.
      */
     public function store(MasterDocumentRequest $request): RedirectResponse
@@ -140,16 +210,14 @@ class MasterDocumentController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk menambahkan dokumen master.');
         }
 
-        $data = $request->validated();
-        $file = $request->file('file');
+        $data = $this->resolveClassification($request->validated());
 
         if (empty($data['version'])) {
-            // Otomatisasi Penomoran Versi: Mulai dari 01, naik berurutan jika nomor dokumen sama diinput ulang
             $baseNumber = $data['document_number'];
             $existingDocuments = MasterDocument::withTrashed()
                 ->where(function ($q) use ($baseNumber) {
                     $q->where('document_number', $baseNumber)
-                      ->orWhere('document_number', 'like', "{$baseNumber}-v%");
+                        ->orWhere('document_number', 'like', "{$baseNumber}-v%");
                 })
                 ->get();
 
@@ -174,37 +242,21 @@ class MasterDocumentController extends Controller
         }
         if (($data['control_status'] ?? null) === 'TERKENDALI' && ! empty($data['expired_date']) && $data['expired_date'] <= Carbon::today()->toDateString()) {
             $data['control_status'] = 'KADALUARSA';
+            $data['document_status_id'] = DocumentStatus::where('code', 'KADALUARSA')->value('id') ?? $data['document_status_id'] ?? null;
         }
 
-        // Validasi konflik nomor dokumen aktif ketika status baru bukan TERKENDALI (tidak melakukan auto-archive versi lama)
         if ($data['control_status'] !== 'TERKENDALI' && MasterDocument::where('document_number', $data['document_number'])->exists()) {
             return back()
                 ->withErrors(['document_number' => "Nomor dokumen '{$data['document_number']}' sudah digunakan oleh dokumen aktif lain."])
                 ->withInput();
         }
 
-        // Clean document code for filename (maks 80 char slug agar total path aman < varchar 255)
-        $safeCode = Str::limit(Str::slug($data['document_number']), 80, '') ?: 'doc';
-        $docType = DocumentType::find($data['document_type_id']);
-        $safeType = $docType ? (Str::slug($docType->code) ?: 'doc') : 'doc';
-        $safeVer = Str::limit(Str::slug($data['version']), 10, '') ?: '01';
-        $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-        $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-        $clientExt = strtolower((string) $file->getClientOriginalExtension());
-        $extension = in_array($mimeExt, $allowedExts, true)
-            ? $mimeExt
-            : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-        $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-        $fileName = "{$safeCode}_{$safeType}_v{$safeVer}_{$uniqueSuffix}.{$extension}";
-
-        // Store file in private local disk
-        $path = $file->storeAs('private/documents', $fileName, 'local');
-        $data['file_path'] = $path;
         $data['created_by'] = Auth::id();
+        $data['file_path'] = '';
+        $uploadedFiles = $this->collectUploadedFiles($request);
 
         $archivedLogInfo = null;
-        $document = DB::transaction(function () use ($data, &$archivedLogInfo) {
-            // Bebaskan nomor dokumen dari arsip soft-deleted agar tidak memicu tabrakan UNIQUE (SQL 1062)
+        $document = DB::transaction(function () use ($data, $uploadedFiles, &$archivedLogInfo) {
             $trashedConflict = MasterDocument::onlyTrashed()->where('document_number', $data['document_number'])->first();
             if ($trashedConflict) {
                 $delSuffix = "-del-{$trashedConflict->id}";
@@ -220,7 +272,6 @@ class MasterDocumentController extends Controller
                 $trashedConflict->update(['document_number' => $safeDeletedNumber]);
             }
 
-            // Auto Status Control: Jika dokumen baru TERKENDALI dan nomor dokumen sama, arsipkan versi lama dengan nomor unik (<= 100 char)
             if ($data['control_status'] === 'TERKENDALI') {
                 $existing = MasterDocument::where('document_number', $data['document_number'])->first();
                 if ($existing) {
@@ -238,6 +289,7 @@ class MasterDocumentController extends Controller
                     $existing->update([
                         'document_number' => $archivedNumber,
                         'control_status' => 'KADALUARSA',
+                        'document_status_id' => DocumentStatus::where('code', 'KADALUARSA')->value('id') ?? $existing->document_status_id,
                         'expired_date' => Carbon::today()->toDateString(),
                     ]);
 
@@ -248,7 +300,15 @@ class MasterDocumentController extends Controller
                 }
             }
 
-            return MasterDocument::create($data);
+            $doc = MasterDocument::create($data);
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($doc, $uploadedFiles, 'documents', 'dokumen', false, Auth::id());
+                if ($stored->isNotEmpty()) {
+                    $doc->update(['file_path' => $stored->first()->stored_path]);
+                }
+            }
+
+            return $doc;
         });
 
         if ($archivedLogInfo) {
@@ -276,45 +336,50 @@ class MasterDocumentController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk memperbarui dokumen master.');
         }
 
-        $data = $request->validated();
+        $validated = $request->validated();
+        $removeIds = $validated['remove_attachment_ids'] ?? [];
+        $data = $this->resolveClassification($validated, $document);
+
         if (empty($data['version'])) {
             $data['version'] = $document->version;
         }
-
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $safeCode = Str::limit(Str::slug($data['document_number']), 80, '') ?: 'doc';
-            $docType = DocumentType::find($data['document_type_id'] ?? $document->document_type_id);
-            $safeType = $docType ? (Str::slug($docType->code) ?: 'doc') : 'doc';
-            $safeVer = Str::limit(Str::slug($data['version']), 10, '') ?: '01';
-            $allowedExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'png'];
-            $mimeExt = strtolower((string) ($file->extension() ?: $file->guessExtension() ?: ''));
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $extension = in_array($mimeExt, $allowedExts, true)
-                ? $mimeExt
-                : (in_array($clientExt, $allowedExts, true) ? $clientExt : 'pdf');
-            $uniqueSuffix = time() . '_' . Str::lower(Str::random(4));
-            $fileName = "{$safeCode}_{$safeType}_v{$safeVer}_{$uniqueSuffix}.{$extension}";
-
-            $path = $file->storeAs('private/documents', $fileName, 'local');
-            $data['file_path'] = $path;
-        }
-
         if (empty($data['expired_date']) && ! empty($data['effective_date'])) {
             $data['expired_date'] = Carbon::parse($data['effective_date'])->addYears(3)->toDateString();
         }
         if (($data['control_status'] ?? null) === 'TERKENDALI' && ! empty($data['expired_date']) && $data['expired_date'] <= Carbon::today()->toDateString()) {
             $data['control_status'] = 'KADALUARSA';
+            $data['document_status_id'] = DocumentStatus::where('code', 'KADALUARSA')->value('id') ?? $data['document_status_id'] ?? null;
         }
 
         $fieldsToTrack = [
             'document_number', 'title', 'department_id', 'document_type_id',
             'version', 'effective_date', 'expired_date', 'control_status',
-            'confidentiality',
+            'document_status_id', 'classification_id', 'confidentiality',
         ];
         $oldValues = $document->only($fieldsToTrack);
+        $uploadedFiles = $this->collectUploadedFiles($request);
 
-        $document->update($data);
+        DB::transaction(function () use ($document, $data, $removeIds, $uploadedFiles) {
+            $document->update($data);
+
+            if (! empty($removeIds)) {
+                AttachmentService::deleteByIds($document, $removeIds);
+            }
+
+            if (! empty($uploadedFiles)) {
+                $stored = AttachmentService::storeMany($document, $uploadedFiles, 'documents', 'dokumen', false, Auth::id());
+                if ($stored->isNotEmpty()) {
+                    $document->update(['file_path' => $stored->first()->stored_path]);
+                }
+            } else {
+                $firstRemaining = $document->attachments()->first();
+                if ($firstRemaining) {
+                    $document->update(['file_path' => $firstRemaining->stored_path]);
+                }
+            }
+        });
+
+        $document->refresh();
         $newValues = $document->only($fieldsToTrack);
 
         ActivityLogger::log(
@@ -360,7 +425,6 @@ class MasterDocumentController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh Dokumen Master SOP.');
         }
 
-        // Access control for Rahasia and Sangat Rahasia
         if (in_array($document->confidentiality, ['Rahasia', 'Sangat Rahasia'], true)) {
             $hasSpecialRole = ! $user->isDepartmentScoped() || (bool) $user->is_pjs_active;
             $isOwnerDepartment = $user->department_id !== null
@@ -372,8 +436,16 @@ class MasterDocumentController extends Controller
             }
         }
 
-        if (empty($document->file_path) || ! Storage::disk('local')->exists($document->file_path)) {
-            abort(404, 'File dokumen tidak ditemukan di penyimpanan server.');
+        $path = $document->file_path;
+        $downloadName = $path ? basename($path) : null;
+        if (empty($path) || ! Storage::disk('local')->exists($path)) {
+            $fallback = $document->attachments()->first();
+            if ($fallback && Storage::disk('local')->exists($fallback->stored_path)) {
+                $path = $fallback->stored_path;
+                $downloadName = $fallback->original_name ?: basename($path);
+            } else {
+                abort(404, 'File dokumen tidak ditemukan di penyimpanan server.');
+            }
         }
 
         ActivityLogger::log(
@@ -381,6 +453,6 @@ class MasterDocumentController extends Controller
             "Mengunduh file dokumen master: {$document->document_number}"
         );
 
-        return Storage::disk('local')->download($document->file_path, basename($document->file_path));
+        return Storage::disk('local')->download($path, $downloadName);
     }
 }

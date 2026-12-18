@@ -8,6 +8,7 @@ export default function Index({
     kpis = [],
     kpiCategories = [],
     kpiPeriods = [],
+    kpiUnits = [],
     selectedPeriodId = null,
     defaultPeriodId = null,
     filters = {},
@@ -67,7 +68,7 @@ export default function Index({
                 </div>
             }
         >
-            <Head title="Target & Capaian Kinerja (KPI) - Komisaris PT BSP" />
+            <Head title="Target & Capaian Kinerja (KPI) - SIAK PT BSP" />
 
             <FilterBar
                 search={search}
@@ -130,6 +131,7 @@ export default function Index({
                     canDelete={canDelete}
                     kpiCategories={kpiCategories}
                     kpiPeriods={kpiPeriods}
+                    kpiUnits={kpiUnits}
                     selectedPeriodId={selectedPeriodId}
                 />
             </div>

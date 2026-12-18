@@ -18,69 +18,13 @@ class PermissionController extends Controller
     /**
      * Display the Role/Permission Matrix and PJS Management.
      */
-    public function index(Request $request): Response
+    public function index(Request $request): RedirectResponse
     {
         if (Auth::user()?->role !== 'super_admin') {
             abort(403, 'Akses Ditolak: Hanya Super Admin yang berhak mengelola hak akses dan PJS.');
         }
 
-        $search = $request->input('search');
-        $selectedUserId = $request->input('user_id');
-
-        $usersQuery = User::with(['department', 'employee.department', 'permissions:id,name', 'masterRole'])
-            ->orderBy('name');
-
-        if ($search) {
-            $usersQuery->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        $users = $usersQuery->get([
-            'id', 'employee_id', 'name', 'email', 'role', 'department_id',
-            'pjs_role', 'pjs_start_date', 'pjs_end_date', 'is_pjs', 'has_custom_permissions',
-        ]);
-
-        // Default selected user
-        $selectedUser = null;
-        if ($selectedUserId) {
-            $selectedUser = $users->firstWhere('id', (int) $selectedUserId);
-        }
-        if (! $selectedUser && $users->isNotEmpty()) {
-            $selectedUser = $users->first();
-        }
-
-        // Get all permissions grouped by module (eksklusikan master_data karena mutlak super_admin)
-        $permissions = Permission::where('module', '!=', 'master_data')
-            ->orderBy('id')
-            ->get(['id', 'name', 'label', 'module']);
-        $groupedPermissions = $permissions->groupBy('module');
-
-        return Inertia::render('Permissions/Index', [
-            'users' => $users,
-            'selectedUser' => $selectedUser,
-            'permissions' => $permissions,
-            'groupedPermissions' => $groupedPermissions,
-            'rolePresets' => [
-                'super_admin' => User::defaultPermissionsForRole('super_admin'),
-                'manager_spi' => User::defaultPermissionsForRole('manager_spi'),
-                'auditor' => User::defaultPermissionsForRole('auditor'),
-                'auditee' => User::defaultPermissionsForRole('auditee'),
-            ],
-            'masterRoles' => MasterRole::withTrashed()->pluck('name', 'code')->all(),
-            'activePjsRoles' => $this->resolveActivePjsRoleOptions(),
-            'departmentScopedRoleCodes' => MasterRole::where('access_scope', MasterRole::SCOPE_DEPARTMENT_ONLY)
-                ->pluck('code')
-                ->push('auditee')
-                ->unique()
-                ->values()
-                ->all(),
-            'filters' => [
-                'search' => $search,
-                'user_id' => $selectedUser?->id,
-            ],
-        ]);
+        return redirect()->route('users.index');
     }
 
     /**
@@ -131,7 +75,7 @@ class PermissionController extends Controller
             ]);
         }
 
-        $allowedPjsRoles = $this->resolveAllowedPjsRoleCodes();
+        $allowedPjsRoles = self::resolveAllowedPjsRoleCodes();
 
         $validated = $request->validate([
             'pjs_role' => ['required', 'string', Rule::in($allowedPjsRoles)],
@@ -214,7 +158,7 @@ class PermissionController extends Controller
     /**
      * Build active PJS dropdown options [code => name] respecting is_active & access_scope.
      */
-    private function resolveActivePjsRoleOptions(): array
+    public static function resolveActivePjsRoleOptions(): array
     {
         $registered = MasterRole::withTrashed()
             ->orderBy('order_index')
@@ -257,7 +201,7 @@ class PermissionController extends Controller
     /**
      * Build allowed PJS role codes for validation (excludes inactive/deleted/department_only roles).
      */
-    private function resolveAllowedPjsRoleCodes(): array
+    public static function resolveAllowedPjsRoleCodes(): array
     {
         $registered = MasterRole::withTrashed()
             ->get(['code', 'is_active', 'access_scope', 'deleted_at'])

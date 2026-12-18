@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
 import Pagination from '@/Components/Pagination';
+import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DepartmentModal from '@/Components/MasterData/DepartmentModal';
 import { Plus, Search, Edit, Trash2, Building2, Users, FileText } from 'lucide-react';
 
@@ -44,7 +45,8 @@ export default function Index({ departments, filters }) {
                 </div>
             }
         >
-            <Head title="Master Departemen - Komisaris PT BSP" />
+            <Head title="Master Departemen - SIAK PT BSP" />
+            <MasterTabNav group="organisasi" />
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
                 <div className="relative max-w-md">

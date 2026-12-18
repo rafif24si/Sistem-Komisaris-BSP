@@ -258,9 +258,7 @@
             </div>
 
             @php
-                $displayKomisaris = !empty($komisarisName) && strcasecmp(trim($komisarisName), 'Komisaris') !== 0
-                    ? $komisarisName
-                    : '..........................................';
+                $displayKomisaris = \App\Models\User::resolveFormalSignerName($komisarisName ?? null);
                 $displayDirector = !empty($directorName) && strcasecmp(trim($directorName), 'Direktur') !== 0
                     ? $directorName
                     : '..........................................';

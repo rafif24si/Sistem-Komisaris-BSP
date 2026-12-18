@@ -56,7 +56,7 @@ export default function Index({ dispositions, incomingLetters, staffUsers, dispo
         { key: 'letter', label: 'Surat Terkait' },
         { key: 'instruction', label: 'Instruksi & Catatan' },
         { key: 'parties', label: 'Pemberi & Penerima' },
-        { key: 'urgency', label: 'Sifat Surat' },
+        { key: 'urgency', label: 'Sifat Perintah' },
         { key: 'status', label: 'Status' },
     ];
 
@@ -80,7 +80,7 @@ export default function Index({ dispositions, incomingLetters, staffUsers, dispo
                 </div>
             }
         >
-            <Head title="Lembar Disposisi - Komisaris PT BSP" />
+            <Head title="Lembar Disposisi - SIAK PT BSP" />
 
             {canManage && (
                 <div className="border-b border-gray-200 mb-6 bg-white rounded-t-xl px-4 pt-2 shadow-sm">
@@ -124,10 +124,9 @@ export default function Index({ dispositions, incomingLetters, staffUsers, dispo
                     value={urgencyFilter}
                     onChange={(e) => { setUrgencyFilter(e.target.value); handleFilterChange({ urgency: e.target.value }); }}
                 >
-                    <option value="">Semua Sifat Surat</option>
+                    <option value="">Semua Sifat Perintah</option>
                     <option value="Biasa">Biasa</option>
                     <option value="Segera">Segera</option>
-                    <option value="Rahasia">Rahasia</option>
                 </FilterSelect>
 
                 <FilterSelect

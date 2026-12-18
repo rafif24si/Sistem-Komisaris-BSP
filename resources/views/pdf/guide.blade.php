@@ -226,7 +226,7 @@
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-collapse: collapse; border: none;">
             <tr>
                 <td width="62%" align="left">
-                    Sistem Integrasi Komisaris PT BSP | E-Book Panduan Penggunaan Sistem
+                    SIAK (Sistem Informasi Administrasi Komisaris) PT BSP | E-Book Panduan Penggunaan Sistem
                 </td>
                 <td width="38%" align="right">
                     Diunduh pada: {{ $downloadedAt }}
@@ -238,9 +238,9 @@
     <!-- JUDUL DOKUMEN -->
     <div class="title-block">
         <div class="doc-title">E-Book Panduan Penggunaan Sistem</div>
-        <div class="doc-subtitle">Sistem Integrasi Komisaris PT Bumi Siak Pusako</div>
+        <div class="doc-subtitle">SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako</div>
         <div class="doc-meta">
-            Total Bab Tersedia: {{ $totalChapters }} Bab &nbsp;|&nbsp; Diunduh oleh: {{ $downloadedBy }}
+            Total Bab Tersedia: {{ $totalChapters }} Bab &nbsp;|&nbsp; Diunduh oleh: {{ \App\Models\User::resolveFormalSignerName($downloadedBy ?? null) }}
         </div>
     </div>
 

@@ -4,9 +4,15 @@ import ActionButtons from '@/Components/Common/ActionButtons';
 import KpiModal from '@/Components/Dashboard/KpiModal';
 import KpiProgressModal from '@/Components/Dashboard/KpiProgressModal';
 import KpiReportSummaryModal from '@/Components/Dashboard/KpiReportSummaryModal';
+import {
+    calculateKpiPercentage,
+    formatKpiNumber,
+    resolveAutoPolarity,
+    resolveKpiUnitLabel,
+} from '@/Utils/kpiHelper';
 import { Target, Plus, Award, TrendingUp, AlertCircle, CheckCircle2, Download, BarChart3 } from 'lucide-react';
 
-export default function KpiSection({ kpis = [], canManage = false, canCreate, canEdit, canDelete, kpiCategories = [], kpiPeriods = [], selectedPeriodId = null }) {
+export default function KpiSection({ kpis = [], canManage = false, canCreate, canEdit, canDelete, kpiCategories = [], kpiPeriods = [], kpiUnits = [], selectedPeriodId = null }) {
     const authUser = usePage().props.auth?.user;
     const canDownloadEvidence = !authUser?.is_department_scoped || Boolean(authUser?.is_pjs_active);
     const allowCreate = canCreate ?? canManage;
@@ -15,14 +21,15 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedKpi, setSelectedKpi] = useState(null);
     const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
-    const [selectedProgressKpi, setSelectedProgressKpi] = useState(null);
+    const [selectedProgressKpiId, setSelectedProgressKpiId] = useState(null);
     const [isReportOpen, setIsReportOpen] = useState(false);
 
     const activePeriod = kpiPeriods.find((p) => String(p.id) === String(selectedPeriodId)) || kpiPeriods.find((p) => p.is_active);
+    const selectedProgressKpi = selectedProgressKpiId ? kpis.find((item) => item.id === selectedProgressKpiId) || null : null;
 
     const handleCreate = () => { setSelectedKpi(null); setIsModalOpen(true); };
     const handleEdit = (kpi) => { setSelectedKpi(kpi); setIsModalOpen(true); };
-    const handleOpenProgress = (kpi) => { setSelectedProgressKpi(kpi); setIsProgressModalOpen(true); };
+    const handleOpenProgress = (kpi) => { setSelectedProgressKpiId(kpi.id); setIsProgressModalOpen(true); };
 
     const handleDelete = (kpi) => {
         if (confirm(`Yakin ingin menghapus indikator kinerja '${kpi.title}'?`)) {
@@ -31,10 +38,10 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
     };
 
     const getStatusBadge = (status) => {
-        if (status === 'Tercapai') return { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2, bar: 'bg-emerald-600' };
-        if (status === 'Dalam Proses') return { bg: 'bg-blue-50 text-blue-700 border-blue-200', icon: TrendingUp, bar: 'bg-blue-600' };
-        if (status === 'Perlu Perhatian') return { bg: 'bg-amber-50 text-amber-700 border-amber-200', icon: AlertCircle, bar: 'bg-amber-500' };
-        return { bg: 'bg-rose-50 text-rose-700 border-rose-200', icon: AlertCircle, bar: 'bg-rose-500' };
+        if (status === 'Tercapai') return { bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2, bar: 'bg-emerald-600', text: 'text-emerald-700' };
+        if (status === 'Dalam Proses') return { bg: 'bg-blue-50 text-blue-700 border-blue-200', icon: TrendingUp, bar: 'bg-blue-600', text: 'text-blue-700' };
+        if (status === 'Perlu Perhatian') return { bg: 'bg-amber-50 text-amber-700 border-amber-200', icon: AlertCircle, bar: 'bg-amber-500', text: 'text-amber-700' };
+        return { bg: 'bg-rose-50 text-rose-700 border-rose-200', icon: AlertCircle, bar: 'bg-rose-500', text: 'text-rose-700' };
     };
 
     return (
@@ -46,9 +53,7 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                     </div>
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-bold text-gray-900 leading-tight">
-                                Target &amp; Capaian Kinerja
-                            </h3>
+                            <h3 className="text-base font-bold text-gray-900 leading-tight">Target &amp; Capaian Kinerja</h3>
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 {kpis.length} Indikator
                             </span>
@@ -88,7 +93,7 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                     <p className="text-sm font-medium">Belum ada indikator kinerja (KPI) yang tercatat.</p>
                     {allowCreate && (
                         <p className="text-xs text-gray-400 mt-1">
-                            Klik tombol "Tambah Target KPI" di atas untuk menambahkan indikator baru.
+                            Klik tombol &quot;Tambah Target KPI&quot; di atas untuk menambahkan indikator baru.
                         </p>
                     )}
                 </div>
@@ -97,12 +102,15 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                     {kpis.map((kpi) => {
                         const style = getStatusBadge(kpi.status);
                         const StatusIcon = style.icon;
-                        const pct = Math.min(Math.max(kpi.achievement_percentage || 0, 0), 100);
+                        const computedPct = calculateKpiPercentage(kpi.target_value, kpi.realization_value);
+                        const barWidth = Math.min(Math.max(computedPct, 0), 100);
+                        const polarity = resolveAutoPolarity(kpi.target_value, kpi.realization_value);
+                        const unitLabel = resolveKpiUnitLabel(kpi, kpiUnits);
 
                         return (
                             <div
                                 key={kpi.id}
-                                className="relative rounded-xl border border-gray-150 bg-slate-50/60 p-4 hover:shadow-sm hover:border-gray-300 transition duration-150 flex flex-col justify-between"
+                                className="relative rounded-xl border border-gray-200 bg-slate-50/60 p-4 hover:shadow-sm hover:border-gray-300 transition duration-150 flex flex-col justify-between"
                             >
                                 <div>
                                     <div className="flex items-center justify-between gap-2 mb-2">
@@ -111,14 +119,14 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                                                 {kpi.category}
                                             </span>
                                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                                                kpi.polarity === 'negative'
-                                                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                                                polarity === 'negative'
+                                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
                                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                             }`}>
-                                                {kpi.polarity === 'negative' ? 'Negatif (Min)' : 'Positif (Maks)'}
+                                                Polaritas: {polarity === 'negative' ? 'Negatif' : 'Positif'}
                                             </span>
                                             <span className="text-[10px] text-gray-400 font-medium">
-                                                {kpi.kpi_period?.year ? `Tahun ${kpi.kpi_period.year}` : (kpi.period || '')}
+                                                {kpi.kpi_period?.year ? `Tahun ${kpi.kpi_period.year}` : ''}
                                             </span>
                                         </div>
                                         <div className="flex items-center space-x-1">
@@ -137,42 +145,48 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                                         </div>
                                     </div>
 
-                                    <h4 className="text-sm font-bold text-gray-900 leading-snug">
-                                        {kpi.title}
-                                    </h4>
+                                    <h4 className="text-sm font-bold text-gray-900 leading-snug">{kpi.title}</h4>
 
                                     {kpi.notes && (
-                                        <p className="text-[11px] text-gray-500 mt-1.5 italic line-clamp-2">
-                                            "{kpi.notes}"
-                                        </p>
+                                        <p className="text-[11px] text-gray-500 mt-1.5 italic line-clamp-2">&quot;{kpi.notes}&quot;</p>
                                     )}
                                 </div>
 
-                                <div className="mt-4 pt-3 border-t border-gray-200/60">
-                                    <div className="flex items-center justify-between text-xs mb-1.5">
-                                        <span className="text-gray-500">
-                                            Realisasi: <strong className="text-gray-900">{kpi.realization_value} {kpi.unit}</strong>
-                                        </span>
-                                        <span className="text-gray-500">
-                                            Target: <strong className="text-gray-800">{kpi.target_value} {kpi.unit}</strong> ({kpi.achievement_percentage}%)
-                                        </span>
+                                <div className="mt-4 pt-3 border-t border-gray-200/70">
+                                    <div className="flex items-end justify-between gap-3 mb-2">
+                                        <div>
+                                            <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                                                Capaian Target
+                                            </span>
+                                            <span className={`text-2xl sm:text-3xl font-extrabold leading-none ${style.text}`}>
+                                                {formatKpiNumber(computedPct)}%
+                                            </span>
+                                        </div>
+                                        <div className="text-right text-xs text-gray-600">
+                                            <span className="block text-[10px] font-semibold uppercase text-gray-400">Realisasi / Target</span>
+                                            <strong className="text-sm font-bold text-gray-900">
+                                                {formatKpiNumber(kpi.realization_value)} / {formatKpiNumber(kpi.target_value)}{unitLabel ? ` ${unitLabel}` : ''}
+                                            </strong>
+                                        </div>
                                     </div>
-                                    <div className="h-2 w-full rounded-full bg-gray-200 overflow-hidden mb-3">
+
+                                    <div className="h-2.5 w-full rounded-full bg-gray-200 overflow-hidden mb-3">
                                         <div
                                             className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
-                                            style={{ width: `${pct}%` }}
+                                            style={{ width: `${barWidth}%` }}
                                         />
                                     </div>
 
                                     <div className="flex items-center justify-between pt-1">
-                                        {kpi.evidence_path ? (
+                                        {(kpi.evidence_path || (Array.isArray(kpi.attachments) && kpi.attachments.length > 0)) ? (
                                             canDownloadEvidence ? (
                                                 <a
-                                                    href={route('kpis.evidence', kpi.id)}
+                                                    href={kpi.attachments?.[0] ? route('attachments.download', kpi.attachments[0].id) : route('kpis.evidence', kpi.id)}
                                                     className="inline-flex items-center text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline"
                                                     title="Unduh Berkas Bukti Capaian"
                                                 >
-                                                    <Download className="h-3.5 w-3.5 me-1" /> Unduh Bukti
+                                                    <Download className="h-3.5 w-3.5 me-1" />
+                                                    Unduh Bukti{kpi.attachments?.length > 1 ? ` (${kpi.attachments.length} file)` : ''}
                                                 </a>
                                             ) : (
                                                 <span className="text-[11px] text-gray-400 italic">Bukti tersimpan (Internal)</span>
@@ -206,18 +220,21 @@ export default function KpiSection({ kpis = [], canManage = false, canCreate, ca
                 kpi={selectedKpi}
                 kpiCategories={kpiCategories}
                 kpiPeriods={kpiPeriods}
+                kpiUnits={kpiUnits}
             />
 
             <KpiProgressModal
                 isOpen={isProgressModalOpen}
                 onClose={() => setIsProgressModalOpen(false)}
                 kpi={selectedProgressKpi}
+                kpiUnits={kpiUnits}
             />
 
             <KpiReportSummaryModal
                 isOpen={isReportOpen}
                 onClose={() => setIsReportOpen(false)}
                 kpis={kpis}
+                kpiUnits={kpiUnits}
                 periodYear={activePeriod?.year}
                 periodId={activePeriod?.id}
             />

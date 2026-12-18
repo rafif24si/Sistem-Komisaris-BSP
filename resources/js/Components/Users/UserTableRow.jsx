@@ -1,7 +1,8 @@
 import ActionButtons from '@/Components/Common/ActionButtons';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
+import { ShieldCheck } from 'lucide-react';
 
-export default function UserTableRow({ user, currentUser, roles = [], allRolesMap = {}, onEdit, onDelete, onRestore }) {
+export default function UserTableRow({ user, currentUser, roles = [], allRolesMap = {}, totalPermissions = 29, onEdit, onEditAccess, onDelete, onRestore }) {
     const isTrashed = !!user.deleted_at;
     const roleObj = roles.find((r) => r.code === user.role);
     const roleName = roleObj?.name || allRolesMap[user.role] || (user.role === 'manager_spi' ? 'Manager' : user.role);
@@ -43,7 +44,18 @@ export default function UserTableRow({ user, currentUser, roles = [], allRolesMa
                         editTitle="Ubah Pengguna"
                         onDelete={user.id !== currentUser.id ? () => onDelete(user) : undefined}
                         deleteTitle="Hapus / Nonaktifkan Pengguna"
-                    />
+                    >
+                        {onEditAccess && (
+                            <button
+                                type="button"
+                                onClick={() => onEditAccess(user)}
+                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                                title="Atur Hak Akses & PJS"
+                            >
+                                <ShieldCheck className="h-4 w-4" />
+                            </button>
+                        )}
+                    </ActionButtons>
                 )}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
@@ -88,6 +100,11 @@ export default function UserTableRow({ user, currentUser, roles = [], allRolesMa
                 ) : (
                     <span className="text-xs text-gray-400 italic">Tanpa Departemen Khusus</span>
                 )}
+            </td>
+            <td className="px-6 py-4 whitespace-nowrap">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    {user.role === 'super_admin' ? 'Akses Penuh' : `${user.permissions?.length ?? 0} / ${totalPermissions} Izin`}
+                </span>
             </td>
             <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500">
                 {new Date(user.created_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })}

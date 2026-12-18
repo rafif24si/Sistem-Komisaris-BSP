@@ -10,9 +10,41 @@ use App\Models\MeetingAttendance;
 use App\Models\User;
 use App\Notifications\GeneralSystemNotification;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class NotificationService
 {
+    /**
+     * Match letters associated with a specific department (incoming sender, outgoing recipient/pivot, or cc target).
+     */
+    private static function applyLetterDepartmentMatch(Builder $query, int $deptId): void
+    {
+        $query->where(function (Builder $q) use ($deptId) {
+            $q->where('recipient_department_id', $deptId)
+                ->orWhere('sender_department_id', $deptId)
+                ->orWhereHas('targetDepartments', fn (Builder $sub) => $sub->where('departments.id', $deptId));
+        });
+    }
+
+    /**
+     * Determine whether a single letter belongs to the given department.
+     */
+    private static function isLetterInDepartment(Letter $letter, ?int $deptId): bool
+    {
+        if (! $deptId) {
+            return false;
+        }
+
+        if ((int) $letter->recipient_department_id === $deptId || (int) $letter->sender_department_id === $deptId) {
+            return true;
+        }
+
+        if ($letter->relationLoaded('targetDepartments')) {
+            return $letter->targetDepartments->contains('id', $deptId);
+        }
+
+        return $letter->targetDepartments()->where('departments.id', $deptId)->exists();
+    }
     /**
      * Synchronize actionable item notifications for a given user.
      */
@@ -28,7 +60,7 @@ class NotificationService
 
             if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
                 if ($user->department_id) {
-                    $pendingLettersQuery->where('recipient_department_id', $user->department_id);
+                    self::applyLetterDepartmentMatch($pendingLettersQuery, (int) $user->department_id);
                 } else {
                     $pendingLettersQuery->whereRaw('1 = 0');
                 }
@@ -65,7 +97,7 @@ class NotificationService
 
             if ($user->isDepartmentScoped() && ! $user->is_pjs_active) {
                 if ($user->department_id) {
-                    $pendingDispositionsQuery->where('recipient_department_id', $user->department_id);
+                    self::applyLetterDepartmentMatch($pendingDispositionsQuery, (int) $user->department_id);
                 } else {
                     $pendingDispositionsQuery->whereRaw('1 = 0');
                 }
@@ -138,7 +170,7 @@ class NotificationService
 
             if ($user->isDepartmentScoped()) {
                 if ($user->department_id) {
-                    $followupQuery->where('recipient_department_id', $user->department_id);
+                    self::applyLetterDepartmentMatch($followupQuery, (int) $user->department_id);
                 } else {
                     $followupQuery->whereRaw('1 = 0');
                 }
@@ -306,9 +338,7 @@ class NotificationService
                     return false;
                 }
                 if ($u->isDepartmentScoped() && ! $u->is_pjs_active) {
-                    return $letter->recipient_department_id !== null
-                        && $u->department_id !== null
-                        && (int) $u->department_id === (int) $letter->recipient_department_id;
+                    return self::isLetterInDepartment($letter, $u->department_id ? (int) $u->department_id : null);
                 }
 
                 return true;
@@ -343,9 +373,7 @@ class NotificationService
                     return false;
                 }
                 if ($u->isDepartmentScoped() && ! $u->is_pjs_active) {
-                    return $letter->recipient_department_id !== null
-                        && $u->department_id !== null
-                        && (int) $u->department_id === (int) $letter->recipient_department_id;
+                    return self::isLetterInDepartment($letter, $u->department_id ? (int) $u->department_id : null);
                 }
 
                 return true;
@@ -407,7 +435,16 @@ class NotificationService
                 ]));
             }
 
-            if ($letter->recipient_department_id) {
+            $targetDepartmentIds = $letter->targetDepartments()
+                ->pluck('departments.id')
+                ->push($letter->recipient_department_id)
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+
+            if (! empty($targetDepartmentIds)) {
                 $deptScopedCodes = MasterRole::where('access_scope', MasterRole::SCOPE_DEPARTMENT_ONLY)
                     ->pluck('code')
                     ->push('auditee')
@@ -416,10 +453,10 @@ class NotificationService
 
                 $auditees = User::with('permissions:id,name')
                     ->whereIn('role', $deptScopedCodes)
-                    ->where(function ($q) use ($letter) {
-                        $q->where('department_id', $letter->recipient_department_id)
-                            ->orWhereHas('employee', function ($eq) use ($letter) {
-                                $eq->where('department_id', $letter->recipient_department_id);
+                    ->where(function ($q) use ($targetDepartmentIds) {
+                        $q->whereIn('department_id', $targetDepartmentIds)
+                            ->orWhereHas('employee', function ($eq) use ($targetDepartmentIds) {
+                                $eq->whereIn('department_id', $targetDepartmentIds);
                             });
                     })
                     ->get();

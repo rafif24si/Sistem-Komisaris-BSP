@@ -9,14 +9,100 @@ use App\Models\Letter;
 use App\Models\MasterDocument;
 use App\Models\Meeting;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
     /**
-     * Display the main integrated audit dashboard with statistical charts and KPI targets.
+     * Apply department filter supporting incoming (sender_department_id), outgoing (pivot/recipient), and cc (recipient).
+     */
+    private function applyDepartmentMatch(Builder $query, int $deptId): void
+    {
+        $query->where(function (Builder $q) use ($deptId) {
+            $q->where('recipient_department_id', $deptId)
+                ->orWhere('sender_department_id', $deptId)
+                ->orWhereHas('targetDepartments', fn (Builder $sub) => $sub->where('departments.id', $deptId));
+        });
+    }
+
+    /**
+     * Build zero-loss department distribution rows for a collection of letters.
+     *
+     * @param  Collection<int, Letter>  $letters
+     * @param  Collection<int, Department>  $allDepartmentsById
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildDepartmentDistribution(Collection $letters, Collection $allDepartmentsById, ?int $selectedDept = null): array
+    {
+        $total = $letters->count();
+        if ($total === 0) {
+            return [];
+        }
+
+        $buckets = [];
+
+        foreach ($letters as $letter) {
+            $deptId = null;
+
+            if ($letter->direction === 'incoming') {
+                $deptId = $letter->sender_department_id ?: $letter->recipient_department_id;
+            } elseif ($letter->direction === 'outgoing') {
+                if ($selectedDept) {
+                    $targetIds = $letter->targetDepartments->pluck('id')->map(fn ($id) => (int) $id)->all();
+                    if ((int) $letter->recipient_department_id === $selectedDept || in_array($selectedDept, $targetIds, true)) {
+                        $deptId = $selectedDept;
+                    }
+                }
+                if (! $deptId) {
+                    $deptId = $letter->recipient_department_id ?: $letter->targetDepartments->first()?->id;
+                }
+            } else {
+                // Surat Tembusan (cc) berdasarkan departemen tujuan asli
+                $deptId = $letter->recipient_department_id;
+            }
+
+            $dept = $deptId ? $allDepartmentsById->get((int) $deptId) : null;
+            if ($dept) {
+                $key = 'dept_' . $dept->id;
+                if (! isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'id' => $dept->id,
+                        'code' => $dept->code,
+                        'name' => $dept->name,
+                        'count' => 0,
+                    ];
+                }
+                $buckets[$key]['count']++;
+            } else {
+                $key = 'external_other';
+                if (! isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'id' => 'external_other',
+                        'code' => 'EKST',
+                        'name' => 'Eksternal / Lainnya',
+                        'count' => 0,
+                    ];
+                }
+                $buckets[$key]['count']++;
+            }
+        }
+
+        return collect($buckets)
+            ->map(function (array $row) use ($total) {
+                $row['percentage'] = $total > 0 ? round(($row['count'] / $total) * 100, 1) : 0;
+                return $row;
+            })
+            ->sortByDesc('count')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Display the main SIAK executive dashboard with consistent statistics and charts.
      */
     public function index(Request $request): Response
     {
@@ -24,26 +110,25 @@ class DashboardController extends Controller
         $user = $request->user();
         $isDepartmentScoped = $user && $user->isDepartmentScoped() && ! $user->is_pjs_active;
 
-        $applyLetterScope = function ($query) use ($isDepartmentScoped, $user) {
+        $applyLetterScope = function (Builder $query) use ($isDepartmentScoped, $user) {
             if ($isDepartmentScoped) {
                 if ($user->department_id) {
-                    $query->where('recipient_department_id', $user->department_id)
-                        ->where(function ($q) {
-                            $q->whereIn('direction', ['incoming', 'cc'])
-                                ->orWhere('approval_status', 'approved');
-                        });
+                    $this->applyDepartmentMatch($query, (int) $user->department_id);
+                    $query->where(function (Builder $q) {
+                        $q->whereIn('direction', ['incoming', 'cc'])
+                            ->orWhere('approval_status', 'approved');
+                    });
                 } else {
                     $query->whereRaw('1 = 0');
                 }
             }
         };
 
-        // 1. Dynamic Year & Filters
+        // 1. Dynamic Year & Filters (berdasarkan letter_date, bukan created_at)
         $yearInput = $request->input('year');
         $monthInput = $request->input('month');
         $departmentId = $request->input('department_id');
 
-        // Tarik daftar tahun dinamis murni berdasarkan kolom tanggal surat aktual (letter_date)
         $yearsQuery = Letter::whereNotNull('letter_date');
         $applyLetterScope($yearsQuery);
         $availableYears = $yearsQuery
@@ -56,40 +141,49 @@ class DashboardController extends Controller
             ->all();
 
         $currentYear = (int) date('Y');
-        if (! in_array($currentYear, $availableYears)) {
+        if (! in_array($currentYear, $availableYears, true)) {
             $availableYears[] = $currentYear;
         }
         rsort($availableYears);
         $availableYears = array_values(array_unique($availableYears));
 
-        // Jika yearInput kosong, berarti "Semua Tahun" (null)
         $selectedYear = ($yearInput !== null && $yearInput !== '') ? (int) $yearInput : null;
         $selectedMonth = $monthInput ? (int) $monthInput : null;
-        $selectedDept = $isDepartmentScoped ? ($user->department_id ?: null) : ($departmentId ? (int) $departmentId : null);
+        $selectedDept = $isDepartmentScoped ? ($user->department_id ? (int) $user->department_id : null) : ($departmentId ? (int) $departmentId : null);
 
         $departments = $isDepartmentScoped && $user->department_id
             ? Department::where('id', $user->department_id)->orderBy('name')->get(['id', 'code', 'name'])
             : Department::orderBy('name')->get(['id', 'code', 'name']);
 
-        // 2. Base Query for Filtered Letters
-        $filteredLetters = Letter::query();
-        $applyLetterScope($filteredLetters);
+        $allDepartmentsById = Department::withTrashed()->get(['id', 'code', 'name'])->keyBy('id');
+
+        // 2. Base Query for Filtered Letters (Single Source of Truth untuk Kartu Atas & Donat)
+        $filteredLettersQuery = Letter::query();
+        $applyLetterScope($filteredLettersQuery);
         if ($selectedYear) {
-            $filteredLetters->whereYear('letter_date', $selectedYear);
+            $filteredLettersQuery->whereYear('letter_date', $selectedYear);
         }
         if ($selectedMonth) {
-            $filteredLetters->whereMonth('letter_date', $selectedMonth);
+            $filteredLettersQuery->whereMonth('letter_date', $selectedMonth);
         }
         if ($selectedDept) {
-            $filteredLetters->where('recipient_department_id', $selectedDept);
+            $this->applyDepartmentMatch($filteredLettersQuery, $selectedDept);
         }
 
-        $totalIncoming = (clone $filteredLetters)->where('direction', 'incoming')->count();
-        $totalOutgoing = (clone $filteredLetters)->where('direction', 'outgoing')->count();
-        $totalCc = (clone $filteredLetters)->where('direction', 'cc')->count();
+        $filteredLetters = $filteredLettersQuery
+            ->with(['targetDepartments:id,code,name'])
+            ->get(['id', 'direction', 'sender_department_id', 'recipient_department_id']);
+
+        $incomingLetters = $filteredLetters->where('direction', 'incoming')->values();
+        $outgoingLetters = $filteredLetters->where('direction', 'outgoing')->values();
+        $ccLetters = $filteredLetters->where('direction', 'cc')->values();
+
+        $totalIncoming = $incomingLetters->count();
+        $totalOutgoing = $outgoingLetters->count();
+        $totalCc = $ccLetters->count();
         $totalLetters = $totalIncoming + $totalOutgoing + $totalCc;
 
-        // General System Stats
+        // General System Stats (8 Kontainer)
         MasterDocument::syncRetentionStatuses();
         $dispositionStatsQuery = Disposition::whereHas('letter')
             ->whereIn('status', ['pending', 'in_progress']);
@@ -109,14 +203,14 @@ class DashboardController extends Controller
             ->where('status', 'Selesai')
             ->count();
 
-        // 3. Monthly Movement Data (Jan - Des) for Selected Year or All Years
+        // 3. Monthly Movement Data (Januari - Desember berdasarkan letter_date)
         $monthQuery = Letter::query();
         $applyLetterScope($monthQuery);
         if ($selectedYear) {
             $monthQuery->whereYear('letter_date', $selectedYear);
         }
         if ($selectedDept) {
-            $monthQuery->where('recipient_department_id', $selectedDept);
+            $this->applyDepartmentMatch($monthQuery, $selectedDept);
         }
 
         $monthAggregates = $monthQuery->whereNotNull('letter_date')
@@ -124,7 +218,12 @@ class DashboardController extends Controller
             ->groupBy('m', 'direction')
             ->get();
 
-        $monthsName = [
+        $monthsFull = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $monthsShort = [
             1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
             5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
             9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
@@ -132,53 +231,29 @@ class DashboardController extends Controller
 
         $monthlyMovements = [];
         for ($m = 1; $m <= 12; $m++) {
-            $inc = $monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'incoming')?->count ?? 0;
-            $out = $monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'outgoing')?->count ?? 0;
-            $cc = $monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'cc')?->count ?? 0;
+            $inc = (int) ($monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'incoming')?->count ?? 0);
+            $out = (int) ($monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'outgoing')?->count ?? 0);
+            $cc = (int) ($monthAggregates->first(fn ($item) => (int) $item->m === $m && $item->direction === 'cc')?->count ?? 0);
             $monthlyMovements[] = [
                 'month' => $m,
-                'month_name' => $monthsName[$m],
-                'incoming' => (int) $inc,
-                'outgoing' => (int) $out,
-                'cc' => (int) $cc,
-                'total' => (int) ($inc + $out + $cc),
+                'month_name' => $monthsFull[$m],
+                'month_short' => $monthsShort[$m],
+                'incoming' => $inc,
+                'outgoing' => $out,
+                'cc' => $cc,
+                'total' => $inc + $out + $cc,
             ];
         }
 
-        // 4. Department Distribution Data (konsisten hanya menghitung departemen aktif yang ditampilkan)
-        $activeDeptIds = $departments->pluck('id')->all();
-        $deptQuery = Letter::query();
-        $applyLetterScope($deptQuery);
-        if ($selectedYear) {
-            $deptQuery->whereYear('letter_date', $selectedYear);
-        }
-        if ($selectedMonth) {
-            $deptQuery->whereMonth('letter_date', $selectedMonth);
-        }
+        // 4. Department Distribution per Kategori (0 Selisih — Total Kartu Atas = Total Donat = Jumlah Rincian Bawah)
+        $departmentDistributionByCategory = [
+            'all' => $this->buildDepartmentDistribution($filteredLetters, $allDepartmentsById, $selectedDept),
+            'incoming' => $this->buildDepartmentDistribution($incomingLetters, $allDepartmentsById, $selectedDept),
+            'outgoing' => $this->buildDepartmentDistribution($outgoingLetters, $allDepartmentsById, $selectedDept),
+            'cc' => $this->buildDepartmentDistribution($ccLetters, $allDepartmentsById, $selectedDept),
+        ];
 
-        $deptAggregates = ! empty($activeDeptIds)
-            ? $deptQuery->whereIn('recipient_department_id', $activeDeptIds)
-                ->selectRaw('recipient_department_id, COUNT(*) as count')
-                ->groupBy('recipient_department_id')
-                ->pluck('count', 'recipient_department_id')
-                ->toArray()
-            : [];
-
-        $totalDeptCount = array_sum($deptAggregates);
-
-        $departmentDistribution = $departments->map(function ($dept) use ($deptAggregates, $totalDeptCount) {
-            $cnt = $deptAggregates[$dept->id] ?? 0;
-            $percentage = $totalDeptCount > 0 ? round(($cnt / $totalDeptCount) * 100, 1) : 0;
-            return [
-                'id' => $dept->id,
-                'code' => $dept->code,
-                'name' => $dept->name,
-                'count' => $cnt,
-                'percentage' => $percentage,
-            ];
-        })->sortByDesc('count')->values()->toArray();
-
-        // 5. Priority Upcoming Meetings (disaring sesuai hak akses kerahasiaan pengguna)
+        // 5. Priority Upcoming Meetings
         $upcomingMeetings = Meeting::accessibleBy($user)
             ->where('meeting_date_start', '>=', $today)
             ->where('status', 'Terjadwal')
@@ -187,7 +262,7 @@ class DashboardController extends Controller
             ->limit(4)
             ->get(['id', 'title', 'meeting_type', 'meeting_date_start', 'meeting_date_end', 'start_time', 'location', 'confidentiality', 'status']);
 
-        // 6. Recent Audit Trail Activities (hanya jika pengguna memiliki hak akses read_activity_log)
+        // 6. Recent Audit Trail Activities
         $canReadActivityLog = (bool) $user?->hasPermission('read_activity_log');
         $recentActivities = $canReadActivityLog
             ? ActivityLog::with('user:id,name,role')
@@ -215,7 +290,8 @@ class DashboardController extends Controller
                 'completed_minutes' => $completedMinutesCount,
             ],
             'monthlyMovements' => $monthlyMovements,
-            'departmentDistribution' => $departmentDistribution,
+            'departmentDistribution' => $departmentDistributionByCategory['all'],
+            'departmentDistributionByCategory' => $departmentDistributionByCategory,
             'upcomingMeetings' => $upcomingMeetings,
             'recentActivities' => $recentActivities,
         ]);

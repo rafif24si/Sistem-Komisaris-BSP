@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, router } from '@inertiajs/react';
 import Pagination from '@/Components/Pagination';
+import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MeetingRoomModal from '@/Components/MasterData/MeetingRoomModal';
 import { Plus, Search, Edit, Trash2, DoorClosed, Users } from 'lucide-react';
 
@@ -44,7 +45,8 @@ export default function Index({ meetingRooms, filters }) {
                 </div>
             }
         >
-            <Head title="Master Ruangan Rapat - Komisaris PT BSP" />
+            <Head title="Master Ruangan Rapat - SIAK PT BSP" />
+            <MasterTabNav group="rapat" />
 
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
                 <div className="relative max-w-md">

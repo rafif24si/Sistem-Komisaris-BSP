@@ -7,7 +7,7 @@ export default function MeetingDateTimeSection({ data, setData, errors, isEdit =
         <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <InputLabel htmlFor="meeting_date_start" value="Tanggal Mulai Rapat" />
+                    <InputLabel htmlFor="meeting_date_start" value="Tanggal Rapat" />
                     <TextInput
                         id="meeting_date_start"
                         type="date"
@@ -59,22 +59,21 @@ export default function MeetingDateTimeSection({ data, setData, errors, isEdit =
 
             <div className={isEdit ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : ''}>
                 <div>
-                    <InputLabel htmlFor="confidentiality" value="Kerahasiaan Notulen" />
+                    <InputLabel htmlFor="confidentiality" value="Sifat Rapat" />
                     <select
                         id="confidentiality"
                         value={data.confidentiality}
                         onChange={(e) => setData('confidentiality', e.target.value)}
                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 sm:text-sm"
                     >
-                        <option value="Terbatas">Terbatas (Bawaan Komisaris)</option>
-                        <option value="Biasa">Biasa</option>
-                        <option value="Rahasia">Rahasia</option>
+                        <option value="Umum">Umum</option>
+                        <option value="Terbatas">Terbatas</option>
                     </select>
                     <InputError message={errors.confidentiality} className="mt-1" />
                     <p className="mt-1.5 text-xs text-gray-500 leading-relaxed">
-                        {data.confidentiality === 'Biasa' && 'Terbuka. Dapat diakses oleh seluruh unit kerja / departemen termasuk PIC Departemen.'}
-                        {data.confidentiality === 'Rahasia' && 'Akses mutlak hanya untuk Komisaris, Komite Audit, dan Staf Sekretariat / Auditor (dicetak dengan watermark RAHASIA; PIC Departemen tidak dapat mengakses).'}
-                        {(data.confidentiality === 'Terbatas' || !['Biasa', 'Rahasia'].includes(data.confidentiality)) && 'Hanya dapat diakses oleh internal Komisaris, Komite Audit, Staf Sekretariat, dan peserta yang terdaftar pada undangan ini.'}
+                        {data.confidentiality === 'Umum'
+                            ? 'Terbuka untuk seluruh unit kerja dan pengguna berwenang.'
+                            : 'Hanya dapat diakses oleh internal Komisaris, Komite Audit, Sekretariat, dan peserta terdaftar.'}
                     </p>
                 </div>
                 {isEdit && (

@@ -7,9 +7,17 @@ import LetterModal from '@/Components/Letters/LetterModal';
 import ApprovalModal from '@/Components/Letters/ApprovalModal';
 import LetterDetailModal from '@/Components/Letters/LetterDetailModal';
 import InternalTableRow from '@/Components/Letters/InternalTableRow';
-import { Plus, Mail } from 'lucide-react';
+import { Plus, Mail, Info } from 'lucide-react';
 
-export default function Internal({ letters, departments = [], employees = [], senderSuggestions = [], recipientSuggestions = [], availableYears = [], filters = {} }) {
+export default function Internal({
+    letters,
+    departments = [],
+    letterTypes = [],
+    classifications = [],
+    employees = [],
+    availableYears = [],
+    filters = {},
+}) {
     const { permissions = [] } = usePage().props.auth;
     const canCreate = permissions.includes('create_letters_internal');
     const canEdit = permissions.includes('update_letters_internal');
@@ -27,6 +35,7 @@ export default function Internal({ letters, departments = [], employees = [], se
     const [yearFilter, setYearFilter] = useState(filters.year || '');
 
     const hasActiveFilters = Boolean(search || yearFilter || directionFilter || confidentialityFilter);
+    const classificationOptions = classifications.length > 0 ? classifications : [{ name: 'Biasa' }, { name: 'Rahasia' }];
 
     const handleFilterChange = (newFilters = {}) => {
         router.get(
@@ -70,7 +79,9 @@ export default function Internal({ letters, departments = [], employees = [], se
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">Surat Internal Komisaris</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Pencatatan korespondensi surat masuk, keluar &amp; tembusan antar departemen internal PT BSP</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                            Khusus korespondensi Surat Internal di lingkungan Komisaris PT Bumi Siak Pusako
+                        </p>
                     </div>
                     {canCreate && (
                         <button
@@ -84,7 +95,14 @@ export default function Internal({ letters, departments = [], employees = [], se
                 </div>
             }
         >
-            <Head title="Surat Internal - Komisaris PT BSP" />
+            <Head title="Surat Internal Komisaris - SIAK PT BSP" />
+
+            <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex items-start gap-2.5 text-xs text-emerald-900">
+                <Info className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                <p>
+                    <strong>Cakupan Modul:</strong> Halaman ini khusus mencatat <strong>Surat Internal Komisaris</strong> (Surat Masuk dari departemen ke Komisaris, Surat Keluar dari Komisaris, dan Surat Tembusan) — <em>bukan</em> surat internal operasional korporat PT BSP secara umum yang dikelola Korsek.
+                </p>
+            </div>
 
             <FilterBar
                 search={search}
@@ -119,10 +137,9 @@ export default function Internal({ letters, departments = [], employees = [], se
                     onChange={(e) => { setConfidentialityFilter(e.target.value); handleFilterChange({ confidentiality: e.target.value }); }}
                 >
                     <option value="">Semua Kerahasiaan</option>
-                    <option value="Biasa">Biasa</option>
-                    <option value="Terbatas">Terbatas</option>
-                    <option value="Rahasia">Rahasia</option>
-                    <option value="Sangat Rahasia">Sangat Rahasia</option>
+                    {classificationOptions.map((c) => (
+                        <option key={c.name} value={c.name}>{c.name}</option>
+                    ))}
                 </FilterSelect>
             </FilterBar>
 
@@ -130,7 +147,7 @@ export default function Internal({ letters, departments = [], employees = [], se
                 columns={columns}
                 isEmpty={letters.data.length === 0}
                 emptyIcon={Mail}
-                emptyTitle="Belum ada surat internal tercatat"
+                emptyTitle="Belum ada surat internal Komisaris tercatat"
                 paginationLinks={letters.links}
             >
                 {letters.data.map((l) => (
@@ -154,22 +171,13 @@ export default function Internal({ letters, departments = [], employees = [], se
                 letter={selectedLetter}
                 defaultScope="internal"
                 departments={departments}
+                letterTypes={letterTypes}
+                classifications={classifications}
                 employees={employees}
-                senderSuggestions={senderSuggestions}
-                recipientSuggestions={recipientSuggestions}
             />
 
-            <ApprovalModal
-                isOpen={isApprovalOpen}
-                onClose={() => setIsApprovalOpen(false)}
-                letter={selectedLetter}
-            />
-
-            <LetterDetailModal
-                isOpen={isDetailOpen}
-                onClose={() => setIsDetailOpen(false)}
-                letter={selectedDetailLetter}
-            />
+            <ApprovalModal isOpen={isApprovalOpen} onClose={() => setIsApprovalOpen(false)} letter={selectedLetter} />
+            <LetterDetailModal isOpen={isDetailOpen} onClose={() => setIsDetailOpen(false)} letter={selectedDetailLetter} />
         </AuthenticatedLayout>
     );
 }

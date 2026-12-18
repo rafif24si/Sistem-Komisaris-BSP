@@ -63,7 +63,7 @@ export default function MinutesIndex({
         { key: 'actions', label: 'Aksi', className: 'text-center w-36' },
         { key: 'agenda', label: 'Agenda Rapat & Sumber' },
         { key: 'datetime', label: 'Tanggal Pelaksanaan' },
-        { key: 'confidentiality', label: 'Kerahasiaan' },
+        { key: 'confidentiality', label: 'Sifat Rapat' },
     ];
 
     return (
@@ -71,9 +71,9 @@ export default function MinutesIndex({
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 className="text-xl font-bold text-gray-900 leading-tight">E-Notulen</h2>
+                        <h2 className="text-xl font-bold text-gray-900 leading-tight">e-Notulen</h2>
                         <p className="text-xs text-gray-500 mt-0.5">
-                            Repositori terpadu seluruh risalah rapat selesai &amp; pencatatan arsip notulen rapat lampau Komisaris
+                            Repositori terpadu unggahan berkas notulen rapat selesai &amp; pengarsipan notulen rapat Komisaris
                         </p>
                     </div>
                     {canCreateArchive && (
@@ -89,7 +89,7 @@ export default function MinutesIndex({
                 </div>
             }
         >
-            <Head title="E-Notulen - Komisaris PT BSP" />
+            <Head title="e-Notulen - SIAK PT BSP" />
 
             <FilterBar
                 search={search}

@@ -131,7 +131,7 @@ class PjsAndSecurityEdgeCaseTest extends TestCase
             'start_time' => '09:00',
             'location' => 'Ruang Lt. 6',
             'invitees' => [$staffRecipient->email],
-            'confidentiality' => 'Biasa',
+            'confidentiality' => 'Umum',
             'status' => 'Terjadwal',
         ])->assertStatus(403);
 

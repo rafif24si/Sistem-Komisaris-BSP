@@ -2,13 +2,16 @@ import { useEffect } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
+import MultiFileUpload from '@/Components/Common/MultiFileUpload';
 import { X, CheckSquare } from 'lucide-react';
 
 export default function CompleteDispositionModal({ isOpen, onClose, disposition }) {
     const currentUser = usePage().props.auth?.user;
-    const { data, setData, patch, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
+        _method: 'PATCH',
         status: 'in_progress',
         completion_notes: '',
+        attachments: [],
     });
 
     useEffect(() => {
@@ -19,8 +22,10 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
                 : null;
 
             setData({
+                _method: 'PATCH',
                 status: myRecipientRow?.status || disposition.status || 'in_progress',
                 completion_notes: myRecipientRow ? (myRecipientRow.completion_notes || '') : (disposition.completion_notes || ''),
+                attachments: [],
             });
         }
     }, [disposition, isOpen, currentUser?.id]);
@@ -29,7 +34,8 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
 
     const submit = (e) => {
         e.preventDefault();
-        patch(route('dispositions.update-status', disposition.id), {
+        post(route('dispositions.update-status', disposition.id), {
+            forceFormData: true,
             onSuccess: () => {
                 reset();
                 onClose();
@@ -38,8 +44,8 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+            <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden my-8">
                 <div className="flex items-center justify-between border-b border-gray-100 bg-[#194f2b] px-6 py-4 text-white">
                     <div className="flex items-center space-x-2">
                         <CheckSquare className="h-5 w-5 text-emerald-300" />
@@ -50,7 +56,7 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
                     </button>
                 </div>
 
-                <form onSubmit={submit} className="p-6 space-y-4">
+                <form onSubmit={submit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                     <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700 border border-slate-200 space-y-1">
                         <div><span className="font-semibold text-gray-500">Surat:</span> {disposition.letter?.letter_number}</div>
                         <div><span className="font-semibold text-gray-500">Perihal:</span> {disposition.letter?.subject}</div>
@@ -85,12 +91,16 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
                         <InputError message={errors.completion_notes} className="mt-1" />
                     </div>
 
+                    <MultiFileUpload
+                        label="Unggah Berkas Disposisi Selesai / Bukti Tindak Lanjut (Opsional)"
+                        files={data.attachments}
+                        onChange={(files) => setData('attachments', files)}
+                        helperText="Format aman (PDF/DOC/XLS/JPG/PNG, maks. 10MB per file)."
+                        error={errors.attachments || errors['attachments.0']}
+                    />
+
                     <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        >
+                        <button type="button" onClick={onClose} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                             Batal
                         </button>
                         <button

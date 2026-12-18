@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\AttachmentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,21 +20,21 @@ class KpiRequest extends FormRequest
             'category' => ['required', 'string', 'max:255'],
             'target_value' => ['required', 'numeric', 'min:0', 'max:999999.99'],
             'realization_value' => ['required', 'numeric', 'min:0', 'max:999999.99'],
-            'unit' => ['required', 'string', 'max:50'],
+            'kpi_unit_id' => ['nullable', 'exists:kpi_units,id'],
+            'unit' => ['required_without:kpi_unit_id', 'nullable', 'string', 'max:50'],
             'kpi_period_id' => ['required', 'exists:kpi_periods,id'],
-            'polarity' => ['required', Rule::in(['positive', 'negative'])],
+            'polarity' => ['nullable', Rule::in(['positive', 'negative'])],
             'status' => [
-                'required',
-                Rule::in([
-                    'Tercapai',
-                    'Dalam Proses',
-                    'Perlu Perhatian',
-                    'Belum Tercapai',
-                ]),
+                'nullable',
+                Rule::in(['Tercapai', 'Dalam Proses', 'Perlu Perhatian', 'Belum Tercapai']),
             ],
             'notes' => ['nullable', 'string', 'max:1000'],
             'order_index' => ['nullable', 'integer', 'min:0'],
-            'evidence' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,png', 'max:10240'],
+            'evidence' => ['nullable', 'file', 'max:10240', AttachmentService::safeFileRule(false)],
+            'attachments' => ['nullable', 'array', 'max:15'],
+            'attachments.*' => ['file', 'max:10240', AttachmentService::safeFileRule(false)],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => ['integer'],
         ];
     }
 
@@ -46,13 +47,11 @@ class KpiRequest extends FormRequest
             'target_value.max' => 'Nilai target maksimal 999.999,99.',
             'realization_value.required' => 'Nilai realisasi capaian saat ini wajib diisi.',
             'realization_value.max' => 'Nilai realisasi capaian maksimal 999.999,99.',
-            'unit.required' => 'Satuan ukuran indikator wajib diisi (misal %, Hari).',
+            'unit.required_without' => 'Satuan ukur indikator wajib dipilih dari Data Master Satuan Ukur.',
             'kpi_period_id.required' => 'Tahun periode capaian KPI wajib dipilih.',
             'kpi_period_id.exists' => 'Periode KPI yang dipilih tidak valid.',
-            'polarity.required' => 'Polaritas pergerakan target KPI wajib ditentukan.',
-            'status.required' => 'Status capaian indikator wajib dipilih.',
-            'evidence.mimes' => 'Format file bukti harus berupa pdf, doc, docx, xls, xlsx, jpg, atau png.',
             'evidence.max' => 'Ukuran file bukti tidak boleh melebihi 10MB.',
+            'attachments.*.max' => 'Ukuran setiap file bukti tidak boleh melebihi 10MB.',
         ];
     }
 }

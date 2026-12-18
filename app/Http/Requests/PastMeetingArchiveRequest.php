@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\AttachmentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,9 @@ class PastMeetingArchiveRequest extends FormRequest
 
     public function rules(): array
     {
+        $inputMode = (string) $this->input('input_mode', 'upload');
+        $isUpload = $inputMode !== 'manual';
+
         return [
             'title' => ['required', 'string', 'max:255'],
             'letter_number' => ['nullable', 'string', 'max:100'],
@@ -28,14 +32,25 @@ class PastMeetingArchiveRequest extends FormRequest
             'meeting_type' => ['required', 'string', 'max:255'],
             'meeting_mode' => ['nullable', Rule::in(['Offline', 'Online'])],
             'platform' => ['nullable', 'string', 'max:255'],
-            'confidentiality' => ['required', Rule::in(['Biasa', 'Terbatas', 'Rahasia'])],
-            'input_mode' => ['required', Rule::in(['upload', 'manual'])],
+            'confidentiality' => ['required', Rule::in(['Umum', 'Terbatas'])],
+            'input_mode' => ['nullable', Rule::in(['upload', 'manual'])],
             'minutes_attachment' => [
-                'required_if:input_mode,upload',
+                $isUpload ? 'required_without:minutes_attachments' : 'nullable',
                 'nullable',
                 'file',
-                'mimes:pdf,doc,docx',
                 'max:10240',
+                AttachmentService::safeFileRule(true),
+            ],
+            'minutes_attachments' => [
+                $isUpload ? 'required_without:minutes_attachment' : 'nullable',
+                'nullable',
+                'array',
+                'max:15',
+            ],
+            'minutes_attachments.*' => [
+                'file',
+                'max:10240',
+                AttachmentService::safeFileRule(true),
             ],
         ];
     }
@@ -43,17 +58,18 @@ class PastMeetingArchiveRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'Judul atau agenda rapat lampau wajib diisi.',
-            'meeting_date_start.required' => 'Tanggal pelaksanaan rapat wajib diisi.',
-            'meeting_date_end.after_or_equal' => 'Tanggal selesai rapat tidak boleh mendahului tanggal mulai.',
+            'title.required' => 'Judul atau agenda rapat wajib diisi.',
+            'meeting_date_start.required' => 'Tanggal rapat wajib diisi.',
+            'meeting_date_end.after_or_equal' => 'Tanggal selesai rapat tidak boleh mendahului tanggal rapat.',
             'start_time.regex' => 'Format waktu mulai rapat tidak valid.',
             'end_time.regex' => 'Format waktu selesai rapat tidak valid.',
             'meeting_type.required' => 'Jenis rapat wajib dipilih.',
-            'confidentiality.required' => 'Klasifikasi kerahasiaan rapat wajib dipilih.',
-            'input_mode.required' => 'Metode pengisian notulen wajib dipilih.',
-            'minutes_attachment.required_if' => 'File notulen (PDF/Word) wajib diunggah jika memilih metode Unggah File.',
-            'minutes_attachment.mimes' => 'Format file notulen harus berupa: pdf, doc, atau docx.',
+            'confidentiality.required' => 'Sifat rapat wajib dipilih.',
+            'confidentiality.in' => 'Sifat rapat harus berupa Umum atau Terbatas.',
+            'minutes_attachment.required_without' => 'Minimal 1 berkas file notulen wajib diunggah.',
+            'minutes_attachments.required_without' => 'Minimal 1 berkas file notulen wajib diunggah.',
             'minutes_attachment.max' => 'Ukuran file notulen maksimal 10MB.',
+            'minutes_attachments.*.max' => 'Ukuran setiap file notulen maksimal 10MB.',
         ];
     }
 }

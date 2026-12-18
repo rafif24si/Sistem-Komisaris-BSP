@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Disposition;
 use App\Models\User;
+use App\Services\AttachmentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,10 +22,14 @@ class DispositionRequest extends FormRequest
             'to_user_id' => ['nullable', 'exists:users,id'],
             'recipient_ids' => ['required_without:to_user_id', 'array', 'min:1'],
             'recipient_ids.*' => ['integer', 'exists:users,id'],
-            'urgency' => ['required', Rule::in(['Biasa', 'Segera', 'Rahasia'])],
+            'urgency' => ['required', Rule::in(['Biasa', 'Segera'])],
             'instruction' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
             'due_date' => ['required', 'date'],
+            'attachments' => ['nullable', 'array', 'max:15'],
+            'attachments.*' => ['file', 'max:10240', AttachmentService::safeFileRule(false)],
+            'remove_attachment_ids' => ['nullable', 'array'],
+            'remove_attachment_ids.*' => ['integer'],
         ];
     }
 
@@ -73,10 +78,11 @@ class DispositionRequest extends FormRequest
             'letter_id.required' => 'Surat yang akan didisposisikan wajib dipilih.',
             'recipient_ids.required_without' => 'Minimal satu penerima disposisi wajib dipilih.',
             'recipient_ids.min' => 'Minimal satu penerima disposisi wajib dipilih.',
-            'urgency.required' => 'Sifat surat disposisi wajib dipilih.',
-            'urgency.in' => 'Sifat surat harus salah satu dari: Biasa, Segera, atau Rahasia.',
+            'urgency.required' => 'Sifat perintah disposisi wajib dipilih.',
+            'urgency.in' => 'Sifat perintah harus salah satu dari: Biasa atau Segera.',
             'instruction.required' => 'Instruksi pimpinan wajib dipilih.',
             'due_date.required' => 'Tenggat waktu penyelesaian disposisi wajib diisi.',
+            'attachments.*.max' => 'Ukuran setiap file lampiran disposisi maksimal 10MB.',
         ];
     }
 }

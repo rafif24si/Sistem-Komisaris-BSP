@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
-import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import LetterFollowUpSection from '@/Components/Letters/LetterFollowUpSection';
 import LetterMainFields from '@/Components/Letters/LetterMainFields';
+import MultiFileUpload from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X } from 'lucide-react';
 
@@ -13,11 +11,15 @@ export default function LetterModal({
     letter = null,
     defaultScope = 'internal',
     departments = [],
+    letterTypes = [],
+    classifications = [],
     employees = [],
-    senderSuggestions = [],
-    recipientSuggestions = [],
 }) {
     const isEdit = !!letter;
+    const defaultClassification = classifications[0]?.name || 'Biasa';
+    const defaultClassificationId = classifications[0]?.id || '';
+    const defaultLetterTypeId = letterTypes[0]?.id || '';
+    const defaultLetterTypeCode = letterTypes[0]?.code || 'SD';
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         _method: isEdit ? 'PUT' : 'POST',
@@ -25,41 +27,65 @@ export default function LetterModal({
         direction: 'incoming',
         agenda_number: '',
         letter_number: '',
-        letter_type_code: 'ST',
+        letter_type_id: defaultLetterTypeId,
+        letter_type_code: defaultLetterTypeCode,
         subject: '',
         sender: '',
+        sender_department_id: '',
+        sender_pic: '',
+        recipient_institution: '',
         recipient: '',
+        recipient_pic: '',
         recipient_department_id: '',
+        department_ids: [],
         letter_date: getTodayLocalDate(),
         received_date: '',
-        confidentiality: 'Terbatas',
-        followup_status: defaultScope === 'external' ? 'pending' : 'not_required',
-        followup_notes: '',
-        followup_due_date: '',
-        file: null,
+        classification_id: defaultClassificationId,
+        confidentiality: defaultClassification,
+        attachments: [],
+        remove_attachment_ids: [],
     });
 
     useEffect(() => {
         clearErrors();
         if (letter) {
+            const letterScope = letter.scope || defaultScope;
+            const deptIds = letterScope === 'internal' && Array.isArray(letter.target_departments) && letter.target_departments.length > 0
+                ? letter.target_departments.map((d) => Number(d.id))
+                : (letterScope === 'internal' && letter.recipient_department_id ? [Number(letter.recipient_department_id)] : []);
+
+            let matchedSenderDeptId = letter.sender_department_id || '';
+            if (!matchedSenderDeptId && (letter.direction === 'incoming' || letter.direction === 'cc') && letterScope === 'internal' && letter.sender) {
+                const lowerSender = String(letter.sender).toLowerCase();
+                const foundDept = departments.find(
+                    (d) => lowerSender.includes(String(d.code).toLowerCase()) || lowerSender.includes(String(d.name).toLowerCase())
+                );
+                if (foundDept) matchedSenderDeptId = foundDept.id;
+            }
+
             setData({
                 _method: 'PUT',
-                scope: letter.scope || defaultScope,
+                scope: letterScope,
                 direction: letter.direction || 'incoming',
                 agenda_number: letter.agenda_number || '',
                 letter_number: letter.letter_number || '',
-                letter_type_code: letter.letter_type_code || 'ST',
+                letter_type_id: letter.letter_type_id || '',
+                letter_type_code: letter.letter_type_code || defaultLetterTypeCode,
                 subject: letter.subject || '',
                 sender: letter.sender || '',
+                sender_department_id: matchedSenderDeptId,
+                sender_pic: letter.sender_pic || '',
+                recipient_institution: letter.recipient_institution || '',
                 recipient: letter.recipient || '',
+                recipient_pic: letter.recipient_pic || '',
                 recipient_department_id: letter.recipient_department_id || '',
+                department_ids: deptIds,
                 letter_date: letter.letter_date ? letter.letter_date.substring(0, 10) : '',
                 received_date: letter.received_date ? letter.received_date.substring(0, 10) : '',
-                confidentiality: letter.confidentiality || 'Terbatas',
-                followup_status: letter.followup_status || 'not_required',
-                followup_notes: letter.followup_notes || '',
-                followup_due_date: letter.followup_due_date ? letter.followup_due_date.substring(0, 10) : '',
-                file: null,
+                classification_id: letter.classification_id || defaultClassificationId,
+                confidentiality: letter.confidentiality || defaultClassification,
+                attachments: [],
+                remove_attachment_ids: [],
             });
         } else {
             reset();
@@ -69,18 +95,23 @@ export default function LetterModal({
                 direction: 'incoming',
                 agenda_number: '',
                 letter_number: '',
-                letter_type_code: 'ST',
+                letter_type_id: defaultLetterTypeId,
+                letter_type_code: defaultLetterTypeCode,
                 subject: '',
                 sender: '',
+                sender_department_id: '',
+                sender_pic: '',
+                recipient_institution: '',
                 recipient: '',
+                recipient_pic: '',
                 recipient_department_id: '',
+                department_ids: [],
                 letter_date: getTodayLocalDate(),
                 received_date: '',
-                confidentiality: 'Terbatas',
-                followup_status: defaultScope === 'external' ? 'pending' : 'not_required',
-                followup_notes: '',
-                followup_due_date: '',
-                file: null,
+                classification_id: defaultClassificationId,
+                confidentiality: defaultClassification,
+                attachments: [],
+                remove_attachment_ids: [],
             });
         }
     }, [letter, isOpen, defaultScope]);
@@ -91,6 +122,7 @@ export default function LetterModal({
         try {
             const res = await fetch(
                 route('letters.generate-number', {
+                    letter_type_id: data.letter_type_id || undefined,
                     letter_type_code: data.letter_type_code,
                     letter_date: data.letter_date,
                 })
@@ -102,10 +134,17 @@ export default function LetterModal({
         }
     };
 
+    const toggleRemoveExisting = (attId) => {
+        const current = data.remove_attachment_ids || [];
+        const next = current.includes(attId) ? current.filter((id) => id !== attId) : [...current, attId];
+        setData('remove_attachment_ids', next);
+    };
+
     const submit = (e) => {
         e.preventDefault();
         const url = isEdit ? route('letters.update', letter.id) : route('letters.store');
         post(url, {
+            forceFormData: true,
             onSuccess: () => {
                 reset();
                 onClose();
@@ -118,37 +157,37 @@ export default function LetterModal({
             <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl my-8 overflow-hidden">
                 <div className="flex items-center justify-between border-b border-gray-100 bg-[#194f2b] px-6 py-4 text-white">
                     <h3 className="text-base font-bold">
-                        {isEdit ? 'Ubah Data Surat' : `Tambah Surat ${data.scope === 'external' ? 'Eksternal' : 'Internal'}`}
+                        {isEdit ? 'Ubah Data Surat' : `Tambah Surat ${data.scope === 'external' ? 'Eksternal' : 'Internal Komisaris'}`}
                     </h3>
-                    <button onClick={onClose} className="rounded-lg p-1 text-emerald-200 hover:bg-white/10">
+                    <button type="button" onClick={onClose} className="rounded-lg p-1 text-emerald-200 hover:bg-white/10">
                         <X className="h-5 w-5" />
                     </button>
                 </div>
 
-                <form onSubmit={submit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <form onSubmit={submit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                     <LetterMainFields
                         data={data}
                         setData={setData}
                         errors={errors}
+                        clearErrors={clearErrors}
                         departments={departments}
+                        letterTypes={letterTypes}
+                        classifications={classifications}
                         employees={employees}
                         isEdit={isEdit}
                         onAutoGenerateNumber={handleAutoGenerateNumber}
                     />
 
-                    <LetterFollowUpSection data={data} setData={setData} errors={errors} />
-
-                    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3.5">
-                        <InputLabel htmlFor="file" value="File Lampiran Surat (Maks. 10MB)" />
-                        <input
-                            id="file"
-                            type="file"
-                            accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png"
-                            onChange={(e) => setData('file', e.target.files[0])}
-                            className="mt-1.5 block w-full text-xs text-slate-500 file:me-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 transition"
-                        />
-                        <InputError message={errors.file} className="mt-1" />
-                    </div>
+                    <MultiFileUpload
+                        label="Unggah Lampiran Surat (Bisa Lebih Dari Satu File, mis. Surat Asli + Tanda Terima)"
+                        files={data.attachments}
+                        onChange={(files) => setData('attachments', files)}
+                        existingAttachments={isEdit ? (letter?.attachments || []) : []}
+                        removedIds={data.remove_attachment_ids}
+                        onToggleRemoveExisting={toggleRemoveExisting}
+                        required={!isEdit}
+                        error={errors.attachments || errors['attachments.0'] || errors.file}
+                    />
 
                     <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100">
                         <button

@@ -6,6 +6,7 @@ use App\Http\Requests\UserRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\MasterRole;
+use App\Models\Permission;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,7 @@ class UserController extends Controller
         $role = $request->input('role');
         $departmentId = $request->input('department_id');
 
-        $query = User::withTrashed()->with(['department', 'employee.department', 'masterRole']);
+        $query = User::withTrashed()->with(['department', 'employee.department', 'masterRole', 'permissions:id,name']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -58,6 +59,19 @@ class UserController extends Controller
         $employees = Employee::with('department')->orderBy('name')->get(['id', 'name', 'email', 'department_id', 'position']);
         $roles = MasterRole::where('is_active', true)->orderBy('order_index')->get(['id', 'code', 'name', 'description', 'is_system']);
         $allRolesMap = MasterRole::withTrashed()->pluck('name', 'code')->all();
+        $allPermissions = Permission::where('module', '!=', 'master_data')->orderBy('id')->get(['id', 'name', 'label', 'module']);
+        $rolePresets = [
+            'super_admin' => User::defaultPermissionsForRole('super_admin'),
+            'manager_spi' => User::defaultPermissionsForRole('manager_spi'),
+            'auditor' => User::defaultPermissionsForRole('auditor'),
+            'auditee' => User::defaultPermissionsForRole('auditee'),
+        ];
+        $departmentScopedRoleCodes = MasterRole::where('access_scope', MasterRole::SCOPE_DEPARTMENT_ONLY)
+            ->pluck('code')
+            ->push('auditee')
+            ->unique()
+            ->values()
+            ->all();
 
         return Inertia::render('Users/Index', [
             'users' => $users,
@@ -65,6 +79,10 @@ class UserController extends Controller
             'employees' => $employees,
             'roles' => $roles,
             'allRolesMap' => $allRolesMap,
+            'allPermissions' => $allPermissions,
+            'rolePresets' => $rolePresets,
+            'activePjsRoles' => PermissionController::resolveActivePjsRoleOptions(),
+            'departmentScopedRoleCodes' => $departmentScopedRoleCodes,
             'filters' => [
                 'search' => $search,
                 'role' => $role,
@@ -86,7 +104,9 @@ class UserController extends Controller
         $cleanEmail = trim((string) $data['email']);
         $data['email'] = $cleanEmail;
         $data['password'] = Hash::make($cleanEmail);
-        $data['employee_id'] = ! empty($data['employee_id']) ? (int) $data['employee_id'] : null;
+        $data['employee_id'] = ($data['role'] === 'super_admin' || empty($data['employee_id']))
+            ? null
+            : (int) $data['employee_id'];
 
         if ($request->exists('department_id')) {
             $data['department_id'] = ! empty($data['department_id']) ? (int) $data['department_id'] : null;
@@ -97,7 +117,19 @@ class UserController extends Controller
             $data['department_id'] = null;
         }
 
-        $user = DB::transaction(function () use ($data, $request) {
+        $syncPermissions = $request->boolean('sync_permissions');
+        $permissionIds = $request->input('permission_ids', []);
+        $pjsEnabled = $request->boolean('pjs_enabled');
+        unset($data['sync_permissions'], $data['permission_ids'], $data['pjs_enabled']);
+
+        $user = DB::transaction(function () use ($data, $request, $syncPermissions, $permissionIds, $pjsEnabled) {
+            $pjsPayload = [
+                'pjs_role' => $data['pjs_role'] ?? null,
+                'pjs_start_date' => $data['pjs_start_date'] ?? null,
+                'pjs_end_date' => $data['pjs_end_date'] ?? null,
+            ];
+            unset($data['pjs_role'], $data['pjs_start_date'], $data['pjs_end_date']);
+
             $createdUser = User::create($data);
 
             if ($createdUser->employee_id) {
@@ -113,7 +145,23 @@ class UserController extends Controller
                     ->update($employeeSync);
             }
 
-            $createdUser->syncDefaultRolePermissions();
+            if ($syncPermissions && $createdUser->role !== 'super_admin') {
+                $allowedIds = Permission::where('module', '!=', 'master_data')->pluck('id')->all();
+                $cleanIds = array_values(array_intersect(array_map('intval', (array) $permissionIds), $allowedIds));
+                $createdUser->permissions()->sync($cleanIds);
+                $createdUser->forceFill(['has_custom_permissions' => true])->save();
+            } else {
+                $createdUser->syncDefaultRolePermissions();
+            }
+
+            if ($pjsEnabled && $createdUser->role !== 'super_admin' && ! $createdUser->isDepartmentScoped() && ! empty($pjsPayload['pjs_role'])) {
+                $createdUser->forceFill([
+                    'is_pjs' => true,
+                    'pjs_role' => $pjsPayload['pjs_role'],
+                    'pjs_start_date' => $pjsPayload['pjs_start_date'],
+                    'pjs_end_date' => $pjsPayload['pjs_end_date'],
+                ])->save();
+            }
 
             return $createdUser;
         });
@@ -150,7 +198,9 @@ class UserController extends Controller
                 ->withErrors(['role' => 'Anda tidak dapat menurunkan peran Super Admin pada akun Anda sendiri.']);
         }
 
-        if ($request->exists('employee_id')) {
+        if ($data['role'] === 'super_admin') {
+            $data['employee_id'] = null;
+        } elseif ($request->exists('employee_id')) {
             $data['employee_id'] = ! empty($data['employee_id']) ? (int) $data['employee_id'] : null;
         } else {
             $data['employee_id'] = $user->employee_id;
@@ -169,7 +219,18 @@ class UserController extends Controller
             unset($data['password']);
         }
 
-        DB::transaction(function () use ($user, $data, $request) {
+        $syncPermissions = $request->boolean('sync_permissions');
+        $permissionIds = $request->input('permission_ids', []);
+        $hasPjsField = $request->has('pjs_enabled');
+        $pjsEnabled = $request->boolean('pjs_enabled');
+        $pjsPayload = [
+            'pjs_role' => $data['pjs_role'] ?? null,
+            'pjs_start_date' => $data['pjs_start_date'] ?? null,
+            'pjs_end_date' => $data['pjs_end_date'] ?? null,
+        ];
+        unset($data['sync_permissions'], $data['permission_ids'], $data['pjs_enabled'], $data['pjs_role'], $data['pjs_start_date'], $data['pjs_end_date']);
+
+        DB::transaction(function () use ($user, $data, $request, $syncPermissions, $permissionIds, $hasPjsField, $pjsEnabled, $pjsPayload, $oldValues) {
             $user->update($data);
 
             // Single Source of Truth 2 arah: sinkronkan perubahan nama, email, & departemen ke Master Pegawai tertaut
@@ -185,26 +246,39 @@ class UserController extends Controller
                     ->where('id', $user->employee_id)
                     ->update($employeeSync);
             }
+
+            $user->unsetRelation('masterRole');
+
+            if ($syncPermissions && $user->role !== 'super_admin') {
+                $allowedIds = Permission::where('module', '!=', 'master_data')->pluck('id')->all();
+                $cleanIds = array_values(array_intersect(array_map('intval', (array) $permissionIds), $allowedIds));
+                $user->permissions()->sync($cleanIds);
+                $user->forceFill(['has_custom_permissions' => true])->save();
+            } elseif ($oldValues['role'] !== $user->role) {
+                $user->syncDefaultRolePermissions();
+            }
+
+            if ($user->role === 'super_admin' || $user->isDepartmentScoped()) {
+                if ($user->is_pjs || ! empty($user->pjs_role)) {
+                    $user->forceFill(['is_pjs' => false, 'pjs_role' => null, 'pjs_start_date' => null, 'pjs_end_date' => null])->save();
+                }
+            } elseif ($hasPjsField) {
+                if ($pjsEnabled && ! empty($pjsPayload['pjs_role'])) {
+                    $user->forceFill([
+                        'is_pjs' => true,
+                        'pjs_role' => $pjsPayload['pjs_role'],
+                        'pjs_start_date' => $pjsPayload['pjs_start_date'],
+                        'pjs_end_date' => $pjsPayload['pjs_end_date'],
+                    ])->save();
+                } else {
+                    $user->forceFill(['is_pjs' => false, 'pjs_role' => null, 'pjs_start_date' => null, 'pjs_end_date' => null])->save();
+                }
+            }
         });
         $user->unsetRelation('masterRole');
         $user->unsetRelation('employee');
         $user->unsetRelation('department');
-
-        // Auto-revoke PJS apabila peran pengguna berubah ke super_admin atau peran terisolasi departemen (department_only / auditee)
-        if ($user->role === 'super_admin' || $user->isDepartmentScoped()) {
-            if ($user->is_pjs || ! empty($user->pjs_role)) {
-                $user->forceFill([
-                    'is_pjs' => false,
-                    'pjs_role' => null,
-                    'pjs_start_date' => null,
-                    'pjs_end_date' => null,
-                ])->save();
-            }
-        }
-
-        if ($oldValues['role'] !== $user->role) {
-            $user->syncDefaultRolePermissions();
-        }
+        $user->unsetRelation('permissions');
 
         $newValues = [
             'employee_id' => $user->employee_id,
