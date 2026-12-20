@@ -3,7 +3,7 @@
 
 **Versi Dokumen:** 4.1 (Final Pre-Handover SIAK — 14 Data Master & OWASP Hardening)  
 **Unit Pemilik:** Komisaris & Komite Audit PT Bumi Siak Pusako  
-**Lingkup:** Panduan Operasional Lengkap untuk Super Admin (akun sistem; penandatangan resmi PDF `H. Heriyanto, S.H`), Komisaris, Komite Audit, TM System, Info & Compliance Auditor, dan PIC Unit Kerja
+**Lingkup:** Panduan Operasional Lengkap khusus lingkungan internal Komisaris: **Super Admin** (akun sistem; penandatangan resmi PDF `H. Heriyanto, S.H`), **Komisaris**, **Komite Audit**, dan **TM System, Info & Compliance Auditor**
 
 ---
 
@@ -81,7 +81,7 @@
 
 ## 8. Manajemen Rapat (`/meetings`) & e-Notulen (`/minutes`)
 - **Manajemen Rapat (`/meetings`):** Jadwalkan rapat Offline/Online dengan label **`Tanggal Rapat`** dan **`Sifat Rapat`** (`Umum` / `Terbatas`), lampirkan satu/banyak materi undangan, lalu sistem mengirim email undangan + tombol **RSVP 1-Klik** (Hadir / Tidak Hadir + alasan).
-- **e-Notulen (`/minutes`):** Setelah rapat ditandai **Selesai** atau saat mengunggah arsip rapat lalu (`+ Catat / Unggah Notulen Rapat Lalu`), pengguna cukup **mengunggah berkas file notulen** (mendukung `PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, RTF, ODT, ODS, ODP, JPG, PNG, WEBP, ZIP` — dapat banyak file sekaligus) tanpa wajib mengetik 6 poin manual. Berkas PDF dan gambar dapat langsung **Dipratinjau** maupun **Diunduh**.
+- **e-Notulen (`/minutes`):** Setelah rapat ditandai **Selesai** atau saat mengunggah arsip rapat lalu (`+ Unggah Notulen Rapat Lalu`), pengguna cukup **mengunggah berkas file notulen** (mendukung `PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, RTF, ODT, ODS, ODP, JPG, PNG, WEBP, ZIP` — dapat banyak file sekaligus) tanpa pengetikan manual. Berkas PDF dan gambar dapat langsung **Dipratinjau** maupun **Diunduh**.
 
 ---
 

@@ -108,7 +108,7 @@ class MeetingMinutesRequest extends FormRequest
             if (! $hasNewFiles && ! $hasExistingFile && ! $hasManualContent && $this->input('status') !== 'Dibatalkan') {
                 $validator->errors()->add(
                     'minutes_attachments',
-                    'Unggah minimal 1 berkas file notulen (PDF, Word, Excel, PPT, gambar, dll.) atau isi catatan notulen.'
+                    'Unggah minimal 1 berkas file notulen (PDF, Word, Excel, PPT, gambar, dll.).'
                 );
             }
         });

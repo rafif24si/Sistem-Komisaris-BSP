@@ -83,7 +83,7 @@ export default function MinutesIndex({
                             className="inline-flex items-center rounded-lg bg-[#194f2b] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#123b20] transition"
                         >
                             <Plus className="me-1.5 h-4 w-4" />
-                            Catat / Unggah Notulen Rapat Lalu
+                            Unggah Notulen Rapat Lalu
                         </button>
                     )}
                 </div>
@@ -95,7 +95,7 @@ export default function MinutesIndex({
                 search={search}
                 onSearchChange={setSearch}
                 onSearchSubmit={(val) => handleFilterChange({ search: val })}
-                searchPlaceholder="Cari judul rapat, sub agenda, atau keputusan..."
+                searchPlaceholder="Cari judul rapat, nomor surat, atau sub agenda..."
                 hasActiveFilters={hasActiveFilters}
                 onReset={handleReset}
             >

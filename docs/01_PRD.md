@@ -6,11 +6,12 @@
 - **Masalah Utama:** Pengelolaan dokumen pedoman (SOP Komisaris), pencatatan surat masuk/keluar/tembusan, pemantauan disposisi pimpinan, pendataan jadwal rapat & pengarsipan berkas e-Notulen, serta pemantauan capaian KPI masih terpisah-pisah dan belum terstandarisasi secara digital.
 - **Solusi:** Membangun platform terpusat **SIAK** untuk mengintegrasikan Kontrol Dokumen (Persuratan adaptif, Disposisi Multi-Penerima 10+ orang, Arsip SOP), Manajemen Rapat (Jadwal & RSVP Kehadiran), Repositori **e-Notulen** (berbasis unggahan multi-file aman), serta Pemantauan Target Kinerja (KPI) dengan kalkulasi persentase & polaritas otomatis dalam satu ekosistem yang aman dan terlacak.
 
-## 2. Peran Pengguna (User Roles & Hak Akses)
+## 2. Peran Pengguna (User Roles & Hak Akses — Eksklusif Internal Lingkungan Komisaris)
+SIAK PT Bumi Siak Pusako digunakan **secara eksklusif oleh lingkungan internal Komisaris** (registrasi publik ditutup; tidak ada akses bagi pihak di luar lingkungan Komisaris):
 1. **Super Admin (`Super Admin` — akun sistem; penandatangan resmi PDF default `H. Heriyanto, S.H`):** Memiliki akses penuh dan mutlak ke seluruh modul dan data. Satu-satunya peran yang berhak mengakses menu satu pintu **`Kelola Pengguna dan Akses`** (`/users`), mengelola seluruh 14 tabel Data Master yang diringkas dalam **4 halaman bertab**, dan memantau seluruh Log Aktivitas.
-2. **Komisaris & Komite Audit:** Melihat statistik dashboard, membuat jadwal rapat, menerbitkan instruksi disposisi multi-penerima, mengelola e-Notulen, mengelola KPI, dan memberikan persetujuan (*approval*) pada surat keluar (Komisaris secara langsung; Komite Audit dapat ditunjuk sebagai PJS saat Komisaris berhalangan).
-3. **TM System, Info & Compliance Auditor:** Menginput konsep surat keluar, mencatat surat masuk & tembusan, mengelola Dokumen Master SOP, menjadwalkan rapat & mengunggah berkas e-Notulen, memperbarui progres KPI & disposisi, serta memantau Log Aktivitas dari sisi kepatuhan.
-4. **Unit Kerja / PIC Departemen (Peran opsional `department_only`):** Hanya dapat melihat surat/undangan yang terkait departemennya, melihat e-Notulen rapat jika diundang, dan melaporkan tindak lanjut pada Lembar Disposisi.
+2. **Komisaris:** Pemegang otoritas pengawasan tertinggi — memantau Dashboard, **menyetujui/menolak konsep surat keluar (`Approval`)**, menerbitkan instruksi disposisi multi-penerima, memantau capaian KPI, meninjau SOP & e-Notulen, serta memantau Log Aktivitas.
+3. **Komite Audit:** Pendamping pengawasan Komisaris — menelaah dan mengelola KPI, SOP, draf surat, disposisi, jadwal rapat, e-Notulen, serta menjadi **kandidat utama Penanggung Jawab Sementara (PJS)** saat Komisaris berhalangan.
+4. **TM System, Info & Compliance Auditor:** Operator administrasi harian dan fungsi kepatuhan — mengelola Dokumen Master SOP, mencatat surat internal/eksternal & menyusun draf surat keluar, mengelola jadwal rapat & e-Notulen, memperbarui progres KPI & disposisi, serta memantau Log Aktivitas (tanpa hak *Approval* surat keluar sesuai prinsip *Segregation of Duties*).
 
 ### Manajemen Pengguna & Hak Akses Satu Pintu (`Kelola Pengguna dan Akses`):
 - **Satu Pintu (`/users`):** Menggabungkan manajemen akun pengguna, Matriks Hak Akses CRUD (9 Modul / 30 Izin termasuk `read_activity_log`), dan penugasan **PJS (Penanggung Jawab Sementara)** ke dalam satu antarmuka terpadu.
@@ -65,7 +66,7 @@
 ### Modul 4: Manajemen Rapat (`/meetings`) & e-Notulen (`/minutes`)
 - **2 Menu Terpisah, 1 Tabel Terpadu (`meetings`):** `Manajemen Rapat` fokus penjadwalan, lampiran undangan multi-file, email undangan & RSVP 1-klik; `e-Notulen` fokus arsip dan berkas notulen rapat selesai.
 - **Penamaan & Sifat Rapat:** Label **`Sifat Rapat`** hanya **`Umum`** dan **`Terbatas`**; label **`Tanggal Rapat`** (dengan tanggal selesai opsional).
-- **Unggah File Notulen sebagai Alur Utama:** Pengguna tidak diwajibkan mengetik 6 poin manual — cukup mengunggah **1 atau banyak berkas notulen** berbagai format aman (`pdf, doc, docx, xls, xlsx, ppt, pptx, txt, rtf, odt, ods, odp, jpg, jpeg, png, webp, zip`) lengkap dengan pratinjau *inline* (PDF/gambar) dan unduh privat. Arsip teks manual lama tetap dapat dibuka secara opsional.
+- **Unggah File Notulen (Upload-Only):** Tidak ada form pengetikan notulen manual — pengguna cukup mengunggah **1 atau banyak berkas notulen** berbagai format aman (`pdf, doc, docx, xls, xlsx, ppt, pptx, txt, rtf, odt, ods, odp, jpg, jpeg, png, webp, zip`) lengkap dengan pratinjau *inline* (PDF/gambar) dan unduh privat.
 
 ### Modul 5: Target & Capaian Kinerja KPI (`/kpis`)
 - **Satuan Ukur dari Data Master (`kpi_units`):** Pilihan awal **`Dokumen`**, **`Kegiatan`**, **`Hari`**, **`Persen`**, dan **`Laporan`**; nilai default Target awal **`0`** agar fleksibel sesuai satuan ukur.

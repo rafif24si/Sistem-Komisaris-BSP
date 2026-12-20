@@ -4,34 +4,6 @@ import ActionButtons from '@/Components/Common/ActionButtons';
 import { formatDate, formatTime } from '@/Utils/dateHelper';
 import { FileText } from 'lucide-react';
 
-export const DEFAULT_MINUTES_POINT_TITLES = {
-    attendees: 'Peserta Rapat',
-    basis: 'Dasar Pelaksanaan Rapat',
-    opening: 'Pembukaan',
-    directions: 'Arahan Direktur, General Manager dan Paparan Manajer Finance & ICT serta Manajer SPRM',
-    responses: 'Tanggapan dan Arahan Komisaris',
-    decisions: 'Keputusan Rapat',
-};
-
-export const resolvePointTitle = (meeting, key) => {
-    const custom = meeting?.minutes_point_titles?.[key];
-    return typeof custom === 'string' && custom.trim() !== ''
-        ? custom.trim()
-        : (DEFAULT_MINUTES_POINT_TITLES[key] || '');
-};
-
-export const hasManualMinutesContent = (meeting) => Boolean(
-    meeting?.minutes_attendees ||
-    meeting?.minutes_basis ||
-    meeting?.minutes_opening ||
-    meeting?.minutes_directions ||
-    meeting?.minutes_responses ||
-    meeting?.minutes_decisions ||
-    meeting?.discussion_points ||
-    meeting?.decisions ||
-    (Array.isArray(meeting?.additional_minutes_points) && meeting.additional_minutes_points.length > 0)
-);
-
 export default function MinutesTableRow({
     meeting,
     canManage,

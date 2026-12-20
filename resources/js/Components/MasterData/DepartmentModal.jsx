@@ -71,7 +71,7 @@ export default function DepartmentModal({ isOpen, onClose, department = null }) 
                         <TextInput
                             id="code"
                             value={data.code}
-                            placeholder="Contoh: SPI, QHSE, FIN, HRD"
+                            placeholder="Contoh: KOMISARIS, OPS, QHSE, FIN&ICT"
                             className="mt-1 block w-full uppercase font-mono"
                             onChange={(e) => setData('code', e.target.value.toUpperCase())}
                             required
@@ -84,7 +84,7 @@ export default function DepartmentModal({ isOpen, onClose, department = null }) 
                         <TextInput
                             id="name"
                             value={data.name}
-                            placeholder="Contoh: Satuan Pengawasan Intern"
+                            placeholder="Contoh: Komisaris / Operations / Finance & ICT"
                             className="mt-1 block w-full"
                             onChange={(e) => setData('name', e.target.value)}
                             required

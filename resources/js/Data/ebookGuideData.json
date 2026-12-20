@@ -41,7 +41,7 @@
         "routeName": "kpis.index",
         "requiredPermission": "read_kpi",
         "superAdminOnly": false,
-        "roles": ["Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Departemen", "Super Admin"],
+        "roles": ["Super Admin", "Komisaris", "Komite Audit", "TM System, Info & Compliance Auditor"],
         "purpose": "Mencatat dan memantau target serta capaian Key Performance Indicator (KPI) Komisaris & Komite Audit dengan perhitungan persentase dan polaritas serba otomatis.",
         "workflow": [
             "Pilih Periode Tahun KPI pada bilah filter untuk melihat indikator tahunan yang sedang dipantau.",
@@ -113,7 +113,7 @@
         "routeName": "letters.internal",
         "requiredPermission": "read_letters_internal",
         "superAdminOnly": false,
-        "roles": ["Super Admin", "Komisaris (Approval)", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Dept"],
+        "roles": ["Super Admin", "Komisaris (Approval)", "Komite Audit", "TM System, Info & Compliance Auditor"],
         "purpose": "Mencatat korespondensi khusus Surat Internal Komisaris PT BSP (bukan surat internal operasional korporat Korsek) dengan form adaptif sesuai arah surat dan Multiple File Upload.",
         "workflow": [
             "Klik Catat Surat Internal, pilih Kategori/Arah Surat (Surat Masuk, Surat Keluar, atau Surat Tembusan) dan Jenis Surat dari Data Master.",
@@ -147,7 +147,7 @@
         "routeName": "letters.external",
         "requiredPermission": "read_letters_external",
         "superAdminOnly": false,
-        "roles": ["Super Admin", "Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "PIC Dept"],
+        "roles": ["Super Admin", "Komisaris", "Komite Audit", "TM System, Info & Compliance Auditor"],
         "purpose": "Mengelola surat masuk, surat keluar, dan surat tembusan dengan instansi luar (Pemkab Siak, SKK Migas, BPK, dll.) secara ringkas tanpa kotak follow-up terpisah, karena seluruh tindak lanjut dipusatkan pada modul Lembar Disposisi.",
         "workflow": [
             "Untuk Surat Masuk Eksternal: isi Instansi Pengirim dan PIC Pengirim (tanpa Departemen Tujuan, PIC Penerima, maupun kotak follow-up), lalu unggah berkas lampiran.",
@@ -177,7 +177,7 @@
         "routeName": "dispositions.index",
         "requiredPermission": "read_disposition",
         "superAdminOnly": false,
-        "roles": ["Komisaris (Terbit)", "Komite Audit", "Manager", "Super Admin", "Staf & PIC Dept"],
+        "roles": ["Komisaris (Terbit)", "Komite Audit", "TM System, Info & Compliance Auditor", "Super Admin"],
         "purpose": "Menyalurkan arahan resmi Komisaris/Komite Audit atas surat yang belum didisposisikan kepada 1 hingga 10+ penerima sekaligus lengkap dengan unggahan lembar disposisi fisik dan cetak PDF resmi.",
         "workflow": [
             "Klik Terbitkan Disposisi lalu pilih Surat yang Belum Didisposisikan dari dropdown otomatis.",
@@ -211,7 +211,7 @@
         "routeName": "meetings.index",
         "requiredPermission": "read_meeting",
         "superAdminOnly": false,
-        "roles": ["Komisaris", "Komite Audit", "Manager", "Super Admin", "Staf Sekretariat", "Peserta Undangan"],
+        "roles": ["Komisaris", "Komite Audit", "TM System, Info & Compliance Auditor", "Super Admin", "Peserta Undangan (RSVP)"],
         "purpose": "Mengatur jadwal rapat Komisaris & Komite Audit, mendistribusikan email undangan beserta lampiran materi multi-file, dan memantau konfirmasi kehadiran RSVP.",
         "workflow": [
             "Klik Jadwalkan Rapat, isi Agenda, Nomor Surat (opsional), Jenis Rapat, Mode Offline/Online, Tanggal Rapat (& Tanggal Selesai opsional), Sifat Rapat (Umum / Terbatas), peserta, dan lampiran undangan (bisa banyak file).",
@@ -245,11 +245,11 @@
         "routeName": "minutes.index",
         "requiredPermission": "read_minutes",
         "superAdminOnly": false,
-        "roles": ["Super Admin", "Komisaris", "Komite Audit", "Manager", "Staf Sekretariat", "Peserta Undangan"],
-        "purpose": "Menghimpun seluruh berkas e-Notulen rapat selesai dan arsip rapat lampau secara cepat melalui unggahan file notulen bertanda tangan tanpa mewajibkan pengetikan manual 6 poin.",
+        "roles": ["Super Admin", "Komisaris", "Komite Audit", "TM System, Info & Compliance Auditor"],
+        "purpose": "Menghimpun seluruh berkas e-Notulen rapat selesai dan arsip rapat lampau secara cepat melalui unggahan file notulen bertanda tangan (tanpa pengetikan manual).",
         "workflow": [
             "Untuk rapat terjadwal yang telah berstatus Selesai, buka menu e-Notulen -> klik Buka -> langsung unggah 1 atau beberapa berkas file notulen resmi.",
-            "Untuk arsip rapat lampau tanpa mengirim email, klik + Catat / Unggah Notulen Rapat Lalu, isi judul, Tanggal Rapat, Jenis Rapat, Sifat Rapat (Umum/Terbatas), dan unggah berkas notulennya.",
+            "Untuk arsip rapat lampau tanpa mengirim email, klik + Unggah Notulen Rapat Lalu, isi judul, Tanggal Rapat, Jenis Rapat, Sifat Rapat (Umum/Terbatas), dan unggah berkas notulennya.",
             "Klik Pratinjau untuk melihat PDF/gambar langsung di browser atau Unduh untuk menyimpan berkas asli."
         ],
         "glossary": [
@@ -258,8 +258,8 @@
                 "definition": "Mendukung PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, RTF, ODT/ODS/ODP, JPG/PNG/WEBP, dan ZIP (maks. 10MB per file) dengan pemblokiran skrip berbahaya."
             },
             {
-                "term": "Catatan Teks Opsional",
-                "definition": "Catatan teks 6 poin tidak lagi diwajibkan; arsip teks lama tetap dapat dibuka melalui panel lipat opsional."
+                "term": "Arsip Berkas Resmi (Upload-Only)",
+                "definition": "Pengarsipan e-Notulen sepenuhnya berbasis unggah dokumen resmi bertanda tangan dan lampiran pendukung tanpa form pengetikan manual."
             }
         ],
         "outputs": [
@@ -336,8 +336,8 @@
                 "answer": "Dropdown Lembar Disposisi secara otomatis hanya menampilkan surat yang belum pernah didisposisikan agar tidak terjadi duplikasi disposisi pada surat yang sama."
             },
             {
-                "question": "Apakah saya harus mengetik 6 poin notulen manual di menu e-Notulen?",
-                "answer": "Tidak perlu. Alur utama e-Notulen di SIAK kini cukup dengan mengunggah satu atau beberapa file notulen bertanda tangan (PDF, Word, Excel, PowerPoint, gambar, atau ZIP) yang langsung dapat dipratinjau dan diunduh."
+                "question": "Apakah saya harus mengetik notulen secara manual di menu e-Notulen?",
+                "answer": "Tidak ada pengetikan manual. Pengarsipan e-Notulen di SIAK sepenuhnya berbasis unggah satu atau beberapa file notulen bertanda tangan (PDF, Word, Excel, PowerPoint, gambar, atau ZIP) yang langsung dapat dipratinjau dan diunduh."
             },
             {
                 "question": "Bagaimana cara sistem menghitung Persentase dan Polaritas pada modul KPI?",

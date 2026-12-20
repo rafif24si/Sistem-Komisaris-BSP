@@ -140,11 +140,11 @@ export default function PastMeetingArchiveModal({ isOpen, onClose, meetingTypes 
                     </div>
 
                     <MultiFileUpload
-                        label="Unggah Berkas File Notulen (Bisa Lebih Dari Satu File)"
+                        label="Unggah Berkas e-Notulen Resmi"
                         files={data.minutes_attachments}
                         onChange={(files) => setData('minutes_attachments', files)}
                         accept={EXTENDED_ACCEPT}
-                        helperText="Mendukung PDF, Word, Excel, PowerPoint, TXT, RTF, ODT/ODS/ODP, Gambar (JPG/PNG/WEBP), dan ZIP. Maks. 10MB per file."
+                        helperText="Unggah dokumen notulen bertanda tangan, daftar hadir, atau lampiran terkait. Format didukung: PDF, Word, Excel, PowerPoint, gambar (JPG/PNG/WEBP), TXT/RTF, ODT/ODS/ODP, dan ZIP (maks. 10 MB per berkas)."
                         required
                         error={getAttachmentError(errors, 'minutes_attachments', 'minutes_attachment')}
                     />

@@ -152,7 +152,7 @@ export default function KpiProgressModal({ isOpen, onClose, kpi = null, kpiUnits
                     </div>
 
                     <MultiFileUpload
-                        label="Unggah Dokumen Bukti Kinerja (Bisa Lebih Dari Satu File)"
+                        label="Unggah Dokumen Bukti Capaian Kinerja"
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={kpi.attachments || []}

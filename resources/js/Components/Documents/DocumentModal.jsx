@@ -205,7 +205,7 @@ export default function DocumentModal({ isOpen, onClose, document = null, depart
                     </div>
 
                     <MultiFileUpload
-                        label={isEdit ? 'Tambah / Kelola Berkas Dokumen (Dapat Beberapa File)' : 'Unggah Berkas Dokumen Master (Dapat Beberapa File)'}
+                        label={isEdit ? 'Tambah / Perbarui Berkas Dokumen Master' : 'Unggah Berkas Dokumen Master'}
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={isEdit ? (document?.attachments || []) : []}

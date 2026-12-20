@@ -210,7 +210,7 @@ export default function KpiModal({ isOpen, onClose, kpi = null, kpiCategories = 
                     </div>
 
                     <MultiFileUpload
-                        label="Unggah Berkas Bukti Kinerja (Opsional — Dapat Beberapa File)"
+                        label="Unggah Berkas Bukti Kinerja (Opsional)"
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={isEdit ? (kpi?.attachments || []) : []}

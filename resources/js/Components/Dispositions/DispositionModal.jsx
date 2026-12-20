@@ -178,7 +178,7 @@ export default function DispositionModal({
                     </div>
 
                     <MultiFileUpload
-                        label="Unggah Berkas Lembar Disposisi Fisik (Opsional — Dapat Beberapa File)"
+                        label="Unggah Berkas Lembar Disposisi Fisik (Opsional)"
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={isEdit ? (disposition?.attachments || []) : []}

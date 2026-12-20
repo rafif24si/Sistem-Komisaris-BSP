@@ -187,7 +187,7 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
                     <MeetingInviteesSection allUsers={allUsers} employees={employees} invitees={data.invitees} addInvitee={addInvitee} removeInvitee={removeInvitee} error={inviteeError} />
 
                     <MultiFileUpload
-                        label="Lampiran Undangan / Materi Rapat (Opsional — Dapat Beberapa File)"
+                        label="Lampiran Undangan & Materi Rapat (Opsional)"
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={isEdit ? (meeting?.attachments || []) : []}

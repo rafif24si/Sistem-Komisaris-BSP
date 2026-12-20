@@ -179,7 +179,7 @@ export default function LetterModal({
                     />
 
                     <MultiFileUpload
-                        label="Unggah Lampiran Surat (Bisa Lebih Dari Satu File, mis. Surat Asli + Tanda Terima)"
+                        label="Unggah Lampiran Surat (Mis. Scan Surat Asli & Tanda Terima)"
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         existingAttachments={isEdit ? (letter?.attachments || []) : []}

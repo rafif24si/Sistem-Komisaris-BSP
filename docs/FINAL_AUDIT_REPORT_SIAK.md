@@ -74,7 +74,7 @@ Seluruh temuan **High**, **Medium**, dan **Low** berikut telah **diperbaiki lang
 | **Komisaris** | Pengesahan/penolakan surat keluar (`KOM-BSP`), penerbitan disposisi multi-penerima, monitoring KPI/SOP/Notulen/Audit Log | **PASS** |
 | **Komite Audit** | Penelaahan KPI/SOP/Surat/Rapat/Notulen, penerimaan & pelaporan disposisi, kandidat utama penugasan PJS | **PASS** |
 | **TM System, Info & Compliance Auditor** | Operasional harian surat/SOP/rapat/e-Notulen, terkunci dari edit/hapus surat keluar `approved` dan diblokir hapus lampiran rapat `Terjadwal` tanpa `update_meeting` | **PASS** |
-| **PIC Unit Kerja (`department_only`)** | Isolasi ketat per departemen (surat, disposisi, dashboard, lampiran), blokir bukti KPI, blokir SOP `Rahasia` unit lain, blokir rapat `Terbatas` (termasuk anti-bypass edit nama profil), blokir PJS | **PASS** |
+| **Pagar Isolasi Backend (`department_only`)** | Tetap aktif di balik layar (*defense-in-depth* & uji otomatis): isolasi per departemen, blokir bukti KPI, blokir SOP `Rahasia` unit lain, blokir rapat `Terbatas` (anti-bypass nama profil), blokir PJS; tidak dipakai pada operasional internal Komisaris | **PASS** |
 | **Penugasan PJS (4 Status)** | *Terjadwal*, *Aktif* (WIB), *Kedaluwarsa* (otomatis gugur), dan *Dicabut* terverifikasi di `CustomRoleAndPjsGuardTest` & `PjsAndSecurityEdgeCaseTest` | **PASS** |
 | **Peserta Rapat Publik (RSVP)** | Token valid `attending`/`declined` + alasan, idempoten saat reload GET, tolak token palsu/rapat selesai (404), rate-limit `30/menit`, secret token tersembunyi dari Inertia | **PASS** |
 
@@ -97,7 +97,7 @@ Seluruh temuan **High**, **Medium**, dan **Low** berikut telah **diperbaiki lang
 ### C. Audit Kebersihan Data Database MySQL Lokal (Siap Demo Besok)
 Seluruh 5 item data demo lokal pada `db_sistem_audit` telah **dirapikan dan diverifikasi bersih (0 sisa teks `SPI` / `Dewan Komisaris` / dummy)** melalui transaksi aman (*soft delete* tanpa reset database):
 1. **Master Pegawai & Sinkronisasi Akun (`FIXED`):** Jabatan `Heriyanto` (`employees #13`) diubah menjadi **`Komisaris`** (`dept=KOMISARIS`), serta akun `Hermawan` (`#5` ↔ `emp #15`) dan `Rahmah` (`#6` ↔ `emp #14`) telah tertaut 2 arah dengan Master Pegawai.
-2. **Master Peran (`FIXED`):** Peran lama `manager_spi` dinonaktifkan (`is_active = false`, nama diubah menjadi `Manager`) sehingga tidak lagi menampilkan label `Manager SPI`.
+2. **Master Peran (`FIXED`):** Seluruh peran warisan lama yang sudah 0 akun aktif (`manager_spi`, `auditor`, `auditee`) telah dinonaktifkan (*soft delete*) di DB lokal sehingga hanya tampil **4 peran resmi internal Komisaris**: `Super Admin`, `Komisaris`, `Komite Audit`, dan `TM System, Info & Compliance Auditor`.
 3. **Persuratan (`FIXED`):** Surat uji dummy `#15` (`sender="saya"`, `recipient="dia"`) telah di-*soft delete*, dan 6 surat era lama (`#1, #3, #4, #5, #7, #30`) telah diselaraskan ke format `KOM-BSP` / `LHA-KOM` / `Komisaris PT Bumi Siak Pusako` (**12 surat aktif, 0 sisa teks lama**).
 4. **Manajemen Rapat & Jenis Rapat (`FIXED`):** `Rapat Dewan Komisaris dan Direksi` → **`Rapat Komisaris dan Direksi`** dan `Rapat Internal SPI` → **`Rapat Internal Komisaris`** (**0 sisa teks lama** pada `meetings` & `meeting_types`).
 5. **Hak Akses Akun Demo (`FIXED`):** Disesuaikan persis dengan matriks User Manual — **Super Admin** (`Akses Penuh`), **Heriyanto / Komisaris** (`16 / 30 Izin`, termasuk `Approval`), **Hermawan / Komite Audit** (`22 / 30 Izin`, kandidat PJS), dan **Rahmah / TM System, Info & Compliance Auditor** (`27 / 30 Izin`, tanpa `Approval`).
