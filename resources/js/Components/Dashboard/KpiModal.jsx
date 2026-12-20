@@ -3,7 +3,7 @@ import { useForm } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import {
     calculateKpiPercentage,
     formatKpiNumber,
@@ -216,7 +216,7 @@ export default function KpiModal({ isOpen, onClose, kpi = null, kpiCategories = 
                         existingAttachments={isEdit ? (kpi?.attachments || []) : []}
                         removedIds={data.remove_attachment_ids}
                         onToggleRemoveExisting={toggleRemoveExisting}
-                        error={errors.attachments || errors['attachments.0'] || errors.evidence}
+                        error={getAttachmentError(errors, 'attachments', 'evidence')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">

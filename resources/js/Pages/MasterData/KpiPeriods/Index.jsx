@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import KpiPeriodModal from '@/Components/MasterData/KpiPeriodModal';
 import { Plus, Search, Edit, Trash2, CalendarRange, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ kpiPeriods, filters }) {
+export default function Index({ kpiPeriods = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedPeriod, setSelectedPeriod] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

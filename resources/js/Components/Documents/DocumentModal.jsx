@@ -3,7 +3,7 @@ import { useForm } from '@inertiajs/react';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X, Sparkles } from 'lucide-react';
 
@@ -212,7 +212,7 @@ export default function DocumentModal({ isOpen, onClose, document = null, depart
                         removedIds={data.remove_attachment_ids}
                         onToggleRemoveExisting={toggleRemoveExisting}
                         required={!isEdit}
-                        error={errors.attachments || errors['attachments.0'] || errors.file}
+                        error={getAttachmentError(errors, 'attachments', 'file')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100">

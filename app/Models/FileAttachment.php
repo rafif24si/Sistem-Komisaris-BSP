@@ -22,6 +22,10 @@ class FileAttachment extends Model
         'uploaded_by',
     ];
 
+    protected $hidden = [
+        'stored_path',
+    ];
+
     protected function casts(): array
     {
         return [

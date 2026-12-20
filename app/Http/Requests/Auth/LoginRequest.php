@@ -54,6 +54,12 @@ class LoginRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            if (RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+                $seconds = RateLimiter::availableIn($this->throttleKey());
+                $validator->errors()->add('email', "Terlalu banyak percobaan login gagal. Silakan coba lagi dalam {$seconds} detik.");
+                return;
+            }
+
             $token = $this->input('cf_turnstile_response') ?? $this->input('cf-turnstile-response');
 
             if (! $token) {
@@ -64,6 +70,12 @@ class LoginRequest extends FormRequest
             }
 
             $secret = config('services.turnstile.secret');
+            if (empty($secret)) {
+                $errorMessage = 'Validasi keamanan (Captcha) belum dikonfigurasi pada server.';
+                $validator->errors()->add('cf_turnstile_response', $errorMessage);
+                $validator->errors()->add('cf-turnstile-response', $errorMessage);
+                return;
+            }
 
             try {
                 $httpClient = app()->isLocal() ? Http::withoutVerifying() : Http::asForm();
@@ -76,6 +88,7 @@ class LoginRequest extends FormRequest
                 $result = $response->json();
 
                 if (! ($result['success'] ?? false)) {
+                    RateLimiter::hit($this->throttleKey());
                     \Illuminate\Support\Facades\Log::warning('Turnstile verification failed', [
                         'result' => $result,
                         'ip' => $this->ip(),

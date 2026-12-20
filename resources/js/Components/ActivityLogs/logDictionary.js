@@ -123,23 +123,23 @@ export const VALUE_LABELS = {
     cancelled: 'Dibatalkan',
 
     // Role
-    super_admin: 'Super Admin Komisaris',
+    super_admin: 'Super Admin',
     komisaris: 'Komisaris',
     komite_audit: 'Komite Audit',
     manager: 'Manager',
     manager_spi: 'Manager',
-    auditor: 'Staf Sekretariat',
+    auditor: 'TM System, Info & Compliance Auditor',
     auditee: 'PIC Departemen',
     department_only: 'Terisolasi per Departemen (PIC Unit Kerja)',
 
     // Polaritas KPI & Sifat
-    positive: 'Positif (Memenuhi Target)',
-    negative: 'Negatif (Di Bawah Target)',
+    positive: 'Positif (≥ 50%)',
+    negative: 'Negatif (< 50%)',
     Umum: 'Umum',
     Terbatas: 'Terbatas',
-    TERKENDALI: 'Masih Layak Digunakan',
-    TIDAK_TERKENDALI: 'Tidak Terkendali',
-    KADALUARSA: 'Kadaluarsa',
+    TERKENDALI: 'Berlaku',
+    TIDAK_TERKENDALI: 'Tidak Berlaku',
+    KADALUARSA: 'Tidak Berlaku',
 
     // Jenis Surat
     ST: 'Surat Tugas (ST)',

@@ -91,7 +91,7 @@ export default function Index() {
 
     return (
         <AuthenticatedLayout>
-            <Head title="E-Book Panduan Sistem - Komisaris PT BSP" />
+            <Head title="E-Book Panduan Sistem - SIAK PT BSP" />
 
             <GuideBannerHeader
                 search={search}

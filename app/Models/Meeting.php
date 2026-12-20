@@ -150,17 +150,13 @@ class Meeting extends Model
     }
 
     /**
-     * Check whether a user is invited to this meeting by name, account email, or employee email.
+     * Check whether a user is invited to this meeting by verified account email or employee email.
      */
     public function isUserInvited(User $user): bool
     {
         $userEmails = self::collectUserEmails($user);
         $invitees = is_array($this->invitees) ? $this->invitees : [];
         $normalizedInvitees = array_map(fn ($v) => strtolower(trim((string) $v)), $invitees);
-
-        if (in_array(strtolower(trim((string) $user->name)), $normalizedInvitees, true)) {
-            return true;
-        }
 
         foreach ($userEmails as $email) {
             if (in_array($email, $normalizedInvitees, true)) {
@@ -222,8 +218,7 @@ class Meeting extends Model
                 ->orWhere(function (Builder $limited) use ($user, $userEmails) {
                     $limited->where('confidentiality', 'Terbatas')
                         ->where(function (Builder $invited) use ($user, $userEmails) {
-                            $invited->where('created_by', $user->id)
-                                ->orWhereJsonContains('invitees', $user->name);
+                            $invited->where('created_by', $user->id);
 
                             foreach ($userEmails as $email) {
                                 $invited->orWhereJsonContains('invitees', $email);

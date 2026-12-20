@@ -6,7 +6,7 @@ import TextInput from '@/Components/TextInput';
 import MeetingInviteesSection from '@/Components/Meetings/MeetingInviteesSection';
 import MeetingModeLocationSection from '@/Components/Meetings/MeetingModeLocationSection';
 import MeetingDateTimeSection from '@/Components/Meetings/MeetingDateTimeSection';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X, Calendar } from 'lucide-react';
 
@@ -195,7 +195,7 @@ export default function MeetingModal({ isOpen, onClose, meeting = null, allUsers
                         onToggleRemoveExisting={toggleRemoveExisting}
                         accept={EXTENDED_ACCEPT}
                         helperText="Format aman: PDF, Word, Excel, PowerPoint, TXT, Gambar, ZIP. Maks. 10MB per file."
-                        error={errors.attachments || errors['attachments.0'] || errors.attachment}
+                        error={getAttachmentError(errors, 'attachments', 'attachment')}
                     />
 
                     {isEdit && (

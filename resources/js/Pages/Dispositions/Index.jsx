@@ -9,7 +9,7 @@ import DispositionDetailModal from '@/Components/Dispositions/DispositionDetailM
 import DispositionTableRow from '@/Components/Dispositions/DispositionTableRow';
 import { Plus, CheckSquare } from 'lucide-react';
 
-export default function Index({ dispositions, incomingLetters, staffUsers, dispositionInstructions = [], availableYears = [], filters = {} }) {
+export default function Index({ dispositions = { data: [], links: [] }, incomingLetters = [], staffUsers = [], dispositionInstructions = [], availableYears = [], filters = {} }) {
     const { user, permissions = [] } = usePage().props.auth;
     const canCreate = permissions.includes('create_disposition');
     const canUpdate = permissions.includes('update_disposition');

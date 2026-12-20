@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MeetingPlatformModal from '@/Components/MasterData/MeetingPlatformModal';
 import { Plus, Search, Edit, Trash2, Video, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ meetingPlatforms, filters }) {
+export default function Index({ meetingPlatforms = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedPlatform, setSelectedPlatform] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

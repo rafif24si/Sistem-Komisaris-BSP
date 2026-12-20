@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DocumentClassificationModal from '@/Components/MasterData/DocumentClassificationModal';
 import { Plus, Search, Edit, Trash2, ShieldAlert, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ classifications, filters = {} }) {
+export default function Index({ classifications = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selected, setSelected] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

@@ -8,7 +8,7 @@ import MeetingDetailModal from '@/Components/Meetings/MeetingDetailModal';
 import MeetingTableRow from '@/Components/Meetings/MeetingTableRow';
 import { Plus, Calendar } from 'lucide-react';
 
-export default function Index({ meetings, allUsers = [], employees = [], meetingTypes = [], meetingRooms = [], meetingPlatforms = [], availableYears = [], canCreateMeeting, canUpdateMeeting, canDeleteMeeting, filters = {} }) {
+export default function Index({ meetings = { data: [], links: [] }, allUsers = [], employees = [], meetingTypes = [], meetingRooms = [], meetingPlatforms = [], availableYears = [], canCreateMeeting, canUpdateMeeting, canDeleteMeeting, filters = {} }) {
     const { user, permissions = [] } = usePage().props.auth;
     const isSuperAdmin = user?.role === 'super_admin';
     const allowCreate = canCreateMeeting ?? (isSuperAdmin || permissions.includes('create_meeting'));
@@ -124,7 +124,7 @@ export default function Index({ meetings, allUsers = [], employees = [], meeting
                 columns={columns}
                 isEmpty={meetings.data.length === 0}
                 emptyIcon={Calendar}
-                emptyTitle="Belum ada jadwal rapat audit tercatat"
+                emptyTitle="Belum ada jadwal rapat tercatat"
                 paginationLinks={meetings.links}
             >
                 {meetings.data.map((m) => (

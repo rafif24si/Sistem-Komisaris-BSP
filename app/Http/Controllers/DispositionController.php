@@ -66,6 +66,7 @@ class DispositionController extends Controller
 
         $query = Disposition::with([
             'letter.attachments',
+            'letter.targetDepartments:id',
             'sender.department',
             'recipient.department',
             'recipients.user.department',
@@ -469,7 +470,8 @@ class DispositionController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh lembar disposisi.');
         }
 
-        $isAssigned = $disposition->to_user_id === $user->id
+        $isAssigned = (int) $disposition->to_user_id === (int) $user->id
+            || (int) $disposition->from_user_id === (int) $user->id
             || $disposition->recipients()->where('user_id', $user->id)->exists();
         $isPrivileged = ! $user->isDepartmentScoped() || (bool) $user->is_pjs_active;
 

@@ -52,8 +52,8 @@ class DatabaseSeeder extends Seeder
                 'department_id' => $komisarisDept?->id,
             ],
             [
-                'name' => 'Rendra Pratama (Staf Sekretariat)',
-                'email' => 'auditor@bsp.com',
+                'name' => 'Rahmah (TM System, Info & Compliance Auditor)',
+                'email' => 'compliance.auditor@bsp.co.id',
                 'role' => 'auditor',
                 'password' => Hash::make('password'),
                 'department_id' => $komisarisDept?->id,

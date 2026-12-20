@@ -71,7 +71,7 @@ export default function MeetingTypeModal({ isOpen, onClose, meetingType = null }
                         <TextInput
                             id="name"
                             value={data.name}
-                            placeholder="Contoh: Entry Meeting, Exit Meeting, Rapat Khusus"
+                            placeholder="Contoh: Rapat Pleno Komisaris, Rapat Koordinasi, Rapat Komite Audit"
                             className="mt-1 block w-full"
                             onChange={(e) => setData('name', e.target.value)}
                             required

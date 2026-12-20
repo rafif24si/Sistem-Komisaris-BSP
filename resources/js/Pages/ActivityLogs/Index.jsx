@@ -7,7 +7,7 @@ import ActivityLogDetailModal from '@/Components/ActivityLogs/ActivityLogDetailM
 import { Head, router } from '@inertiajs/react';
 import { History, Shield } from 'lucide-react';
 
-export default function Index({ logs, actionTypes = [], filters = {} }) {
+export default function Index({ logs = { data: [], links: [] }, actionTypes = [], filters = {} }) {
     const [search, setSearch] = useState(filters.search || '');
     const [action, setAction] = useState(filters.action || '');
     const [selectedLog, setSelectedLog] = useState(null);
@@ -83,7 +83,7 @@ export default function Index({ logs, actionTypes = [], filters = {} }) {
                 </div>
             }
         >
-            <Head title="Log Jejak Audit - Komisaris PT BSP" />
+            <Head title="Log Aktivitas (Audit Trail) - SIAK PT BSP" />
 
             <FilterBar
                 search={search}

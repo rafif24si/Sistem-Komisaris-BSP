@@ -4,7 +4,7 @@ import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import TextInput from '@/Components/TextInput';
 import ArchiveScheduleSection from '@/Components/Meetings/ArchiveScheduleSection';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { X, Archive, Info } from 'lucide-react';
 
 const EXTENDED_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.odt,.ods,.odp,.jpg,.jpeg,.png,.webp,.zip';
@@ -146,7 +146,7 @@ export default function PastMeetingArchiveModal({ isOpen, onClose, meetingTypes 
                         accept={EXTENDED_ACCEPT}
                         helperText="Mendukung PDF, Word, Excel, PowerPoint, TXT, RTF, ODT/ODS/ODP, Gambar (JPG/PNG/WEBP), dan ZIP. Maks. 10MB per file."
                         required
-                        error={errors.minutes_attachments || errors['minutes_attachments.0'] || errors.minutes_attachment}
+                        error={getAttachmentError(errors, 'minutes_attachments', 'minutes_attachment')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100">

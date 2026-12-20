@@ -74,7 +74,7 @@
     {
         "id": "documents",
         "title": "Dokumen Master SOP & Pedoman",
-        "subtitle": "Khusus SOP Komisaris, format surat resmi, dan aturan/pedoman dengan status Masih Layak Digunakan",
+        "subtitle": "Khusus SOP Komisaris, format surat resmi, dan aturan/pedoman dengan status kelayakan dinamis (Berlaku / Tidak Berlaku)",
         "iconName": "FileText",
         "routeName": "documents.index",
         "requiredPermission": "read_sop",
@@ -82,14 +82,14 @@
         "roles": ["Super Admin (CRUD)", "Semua Peran Lain (Lihat & Unduh)"],
         "purpose": "Menjadi pusat penyimpanan khusus SOP Komisaris, format surat resmi, serta aturan & pedoman kerja (bukan arsip surat harian) dengan penomoran versi otomatis dan retensi 3 tahun.",
         "workflow": [
-            "Gunakan tab Masih Layak Digunakan (Aktif), Arsip Kadaluarsa (Retensi 3 Thn), atau Seluruh Dokumen, lalu saring memakai Filter Tahun (TMT), Departemen, Tipe Dokumen, atau Kerahasiaan.",
-            "Klik Tambah Dokumen, pilih Departemen Pemilik, Tipe Dokumen, Status Kelayakan, Kerahasiaan (Biasa / Rahasia dari Data Master), dan unggah satu atau banyak berkas lampiran.",
-            "Revisi dengan nomor sama berstatus Masih Layak Digunakan otomatis menaikkan versi (v01 -> v02) dan mengarsipkan versi lama ke Arsip Kadaluarsa."
+            "Gunakan tab Berlaku (Aktif), Tidak Berlaku / Arsip (Retensi 3 Thn), atau Seluruh Dokumen, lalu saring memakai Filter Tahun (TMT), Departemen, Tipe Dokumen, atau Kerahasiaan.",
+            "Klik Tambah Dokumen, pilih Departemen Pemilik, Tipe Dokumen, Status Kelayakan (Berlaku / Tidak Berlaku dari Data Master), Kerahasiaan (Biasa / Rahasia dari Data Master), dan unggah satu atau banyak berkas lampiran.",
+            "Revisi dengan nomor sama berstatus Berlaku otomatis menaikkan versi (v01 -> v02) dan mengarsipkan versi lama ke Tidak Berlaku / Arsip."
         ],
         "glossary": [
             {
-                "term": "Masih Layak Digunakan vs Kadaluarsa",
-                "definition": "Masih Layak Digunakan (TERKENDALI) menandakan SOP/pedoman masih sah berlaku. Kadaluarsa menandakan versi lama telah digantikan atau melewati batas retensi 3 tahun."
+                "term": "Status Kelayakan (Berlaku vs Tidak Berlaku)",
+                "definition": "Ditarik dinamis dari Data Master Status Kelayakan: Berlaku (TERKENDALI) menandakan SOP/pedoman masih sah berlaku, sedangkan Tidak Berlaku (KADALUARSA) menandakan versi lama telah digantikan atau melewati batas retensi 3 tahun."
             },
             {
                 "term": "Status Kerahasiaan (Biasa & Rahasia)",
@@ -102,7 +102,7 @@
         ],
         "outputs": [
             "Nomor dokumen master baku ([Kode Dept]-BSP/[Tipe]/[Urut]) beserta berkas multi-lampiran terproteksi.",
-            "Pemisahan otomatis dokumen Masih Layak Digunakan dan Arsip Kadaluarsa."
+            "Pemisahan otomatis dokumen Berlaku dan Tidak Berlaku / Arsip (Retensi 3 Thn)."
         ]
     },
     {
@@ -270,35 +270,35 @@
     {
         "id": "system-settings",
         "title": "Pengaturan Sistem, Akses Satu Pintu & 4 Grup Master",
-        "subtitle": "Kelola Pengguna dan Akses dalam 1 transaksi, 4 halaman Data Master bertab (13 tabel) & Log Aktivitas",
+        "subtitle": "Kelola Pengguna dan Akses dalam 1 transaksi, 4 halaman Data Master bertab (14 tabel) & Log Aktivitas",
         "iconName": "Settings",
         "routeName": "users.index",
         "requiredPermission": "super_admin",
         "superAdminOnly": true,
         "roles": ["Khusus Super Admin"],
-        "purpose": "Menyatukan pengelolaan akun pengguna, Matriks Hak Akses CRUD 9 Modul, penugasan PJS, Audit Trail, dan 13 Data Master dalam struktur navigasi ringkas khusus Super Admin.",
+        "purpose": "Menyatukan pengelolaan akun pengguna, Matriks Hak Akses CRUD 9 Modul (30 izin), penugasan PJS, Audit Trail, dan 14 Data Master dalam struktur navigasi ringkas khusus Super Admin.",
         "workflow": [
-            "Buka Kelola Pengguna dan Akses: saat menambah atau mengubah pengguna, klik Atur Hak Akses & PJS untuk mencentang izin modul dan penugasan PJS, klik Simpan Akses, lalu Simpan Pengguna (tersimpan bersamaan dalam 1 transaksi).",
-            "Kelola seluruh referensi dropdown melalui 4 menu Data Master bertab: Organisasi & SDM, Persuratan & Dokumen, Master Rapat, dan Master KPI.",
+            "Buka Kelola Pengguna dan Akses: klik ikon perisai (Atur Hak Akses & PJS) di samping tombol Edit pada tabel pengguna, atau klik Atur Hak Akses & PJS di dalam form Tambah/Edit Pengguna untuk mencentang izin modul dan penugasan PJS, klik Simpan Akses, lalu Simpan Pengguna (tersimpan bersamaan dalam 1 transaksi).",
+            "Kelola seluruh referensi dropdown melalui 4 menu Data Master bertab: Departemen & Pegawai, Persuratan & Dokumen, Master Rapat, dan Master KPI.",
             "Pantau seluruh mutasi data dan unduhan berkas melalui menu Log Aktivitas."
         ],
         "glossary": [
             {
                 "term": "Kelola Pengguna dan Akses (Satu Pintu)",
-                "definition": "Menggabungkan pendaftaran akun (sinkron 2 arah dengan Master Pegawai), checklist Matriks CRUD 9 Modul, dan PJS dalam satu modal & satu transaksi database."
+                "definition": "Menggabungkan pendaftaran akun (sinkron 2 arah dengan Master Pegawai), checklist Matriks CRUD 9 Modul (30 izin), dan PJS dalam satu modal & satu transaksi database."
             },
             {
-                "term": "4 Grup Menu Data Master (13 Tabel)",
-                "definition": "1) Organisasi & SDM (Departemen, Pegawai, Peran); 2) Persuratan & Dokumen (Jenis Surat, Tipe Dokumen, Status & Kerahasiaan, Instruksi Disposisi); 3) Rapat (Jenis, Ruang, Platform); 4) KPI (Kategori, Periode, Satuan Ukur)."
+                "term": "4 Grup Menu Data Master (14 Tabel)",
+                "definition": "1) Departemen & Pegawai (Departemen, Pegawai, Peran); 2) Persuratan & Dokumen (Jenis Surat, Tipe Dokumen, Status Kelayakan, Status & Kerahasiaan, Instruksi Disposisi); 3) Rapat (Jenis, Ruang, Platform); 4) KPI (Kategori, Periode, Satuan Ukur)."
             },
             {
                 "term": "Log Aktivitas (Audit Trail)",
-                "definition": "Merekam seluruh perubahan data (Old vs New Value), unduhan berkas, dan aktivitas login/logout beserta alamat IP."
+                "definition": "Merekam seluruh perubahan data (Old vs New Value), unduhan/pratinjau berkas, dan aktivitas login/logout beserta alamat IP."
             }
         ],
         "outputs": [
             "Pengelolaan pengguna & hak akses yang atomik, cepat, dan bebas kebocoran izin.",
-            "Struktur 13 Data Master terkelompok rapi tanpa menu sidebar yang berlebihan."
+            "Struktur 14 Data Master terkelompok rapi tanpa menu sidebar yang berlebihan."
         ]
     },
     {
@@ -341,11 +341,11 @@
             },
             {
                 "question": "Bagaimana cara sistem menghitung Persentase dan Polaritas pada modul KPI?",
-                "answer": "Persentase dihitung otomatis dari Realisasi dibagi Target dikali 100% (contoh: Target 10 Dokumen, Realisasi 5 Dokumen = 50%). Polaritas otomatis bernilai Positif jika Realisasi >= Target dan Negatif jika di bawah Target."
+                "answer": "Persentase dihitung otomatis dari Realisasi dibagi Target dikali 100% (contoh: Target 10 Dokumen, Realisasi 5 Dokumen = 50%). Polaritas otomatis bernilai Positif jika capaian >= 50% dan Negatif jika capaian < 50%."
             },
             {
                 "question": "Di mana pengaturan Hak Akses & PJS sekarang berada?",
-                "answer": "Menu Kelola Pengguna dan Hak Akses & PJS telah disatukan menjadi satu pintu di Kelola Pengguna dan Akses (/users). Klik kolom Akses atau tombol Atur Hak Akses & PJS di dalam form Tambah/Edit Pengguna."
+                "answer": "Menu Kelola Pengguna dan Hak Akses & PJS telah disatukan menjadi satu pintu di Kelola Pengguna dan Akses (/users). Klik ikon perisai (Atur Hak Akses & PJS) di sebelah tombol Edit pada tabel pengguna, atau tombol Atur Hak Akses & PJS di dalam form Tambah/Edit Pengguna."
             },
             {
                 "question": "Mengapa saya tidak perlu mengisi Departemen Tujuan saat mencatat Surat Masuk?",

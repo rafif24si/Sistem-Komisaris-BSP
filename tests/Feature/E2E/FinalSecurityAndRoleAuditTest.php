@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\Disposition;
 use App\Models\DocumentType;
+use App\Models\FileAttachment;
 use App\Models\Kpi;
 use App\Models\KpiPeriod;
 use App\Models\Letter;
@@ -386,5 +387,274 @@ class FinalSecurityAndRoleAuditTest extends TestCase
 
         $publicMeeting->update(['status' => 'Selesai']);
         $this->get(route('meetings.rsvp', ['token' => $rsvpToken, 'status' => 'attending']))->assertNotFound();
+    }
+
+    public function test_pre_handover_owasp_hardening_guards_tokens_meeting_bypass_mime_soft_deleted_parents_and_idempotent_rsvp(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $auditor = User::factory()->create(['role' => 'auditor']);
+        $auditor->syncDefaultRolePermissions();
+
+        $deptFin = Department::create(['code' => 'FIN', 'name' => 'Finance']);
+        $auditee = User::factory()->create([
+            'name' => 'PIC Finance',
+            'email' => 'pic.fin@bsp.co.id',
+            'role' => 'auditee',
+            'department_id' => $deptFin->id,
+        ]);
+        $auditee->syncDefaultRolePermissions();
+
+        // 1. MeetingAttendance::$hidden menyembunyikan secret RSVP token dari JSON/Inertia props
+        $openMeeting = Meeting::create([
+            'title' => 'Rapat Koordinasi Umum',
+            'meeting_type' => 'Rapat Koordinasi',
+            'meeting_mode' => 'Offline',
+            'platform' => 'Tatap Muka',
+            'meeting_date_start' => now()->addDays(2)->format('Y-m-d'),
+            'confidentiality' => 'Umum',
+            'status' => 'Terjadwal',
+            'is_past_archive' => false,
+            'invitees' => ['komisaris@bsp.co.id'],
+            'created_by' => $admin->id,
+        ]);
+        $attRecord = MeetingAttendance::create([
+            'meeting_id' => $openMeeting->id,
+            'name' => 'H. Heriyanto, S.H',
+            'email' => 'komisaris@bsp.co.id',
+            'token' => 'SECRETKOMISARISTOKEN9876543210',
+            'status' => 'pending',
+        ]);
+        $this->assertArrayNotHasKey('token', $attRecord->toArray());
+
+        // 2. Bypass rapat Terbatas lewat perubahan nama profil ke email undangan WAJIB diblokir (403)
+        $limitedMeeting = Meeting::create([
+            'title' => 'Rapat Terbatas Pengawasan',
+            'meeting_type' => 'Rapat Pleno Komisaris',
+            'meeting_mode' => 'Offline',
+            'platform' => 'Tatap Muka',
+            'meeting_date_start' => now()->addDays(3)->format('Y-m-d'),
+            'confidentiality' => 'Terbatas',
+            'status' => 'Terjadwal',
+            'is_past_archive' => false,
+            'invitees' => ['komisaris@bsp.co.id'],
+            'created_by' => $admin->id,
+        ]);
+        $auditee->update(['name' => 'komisaris@bsp.co.id']);
+        $this->assertFalse($limitedMeeting->canBeAccessedBy($auditee->fresh()));
+        $this->actingAs($auditee->fresh())->get(route('meetings.show', $limitedMeeting->id))->assertForbidden();
+
+        // 3. MIME-first upload validation: file PHP / binary ELF disamarkan sebagai .pdf WAJIB ditolak
+        $docType = DocumentType::firstOrCreate(['code' => 'SOP'], ['name' => 'SOP', 'is_active' => true]);
+        $this->actingAs($admin)->post(route('documents.store'), [
+            'document_number' => 'KOM-BSP/SOP/MAL-001',
+            'title' => 'Uji Upload Disguised PHP',
+            'department_id' => $deptFin->id,
+            'document_type_id' => $docType->id,
+            'effective_date' => now()->format('Y-m-d'),
+            'control_status' => 'TERKENDALI',
+            'confidentiality' => 'Biasa',
+            'attachments' => [
+                UploadedFile::fake()->createWithContent('shell.pdf', '<?php system($_GET["c"]); ?>'),
+            ],
+        ])->assertSessionHasErrors('attachments.0');
+
+        $this->actingAs($admin)->post(route('documents.store'), [
+            'document_number' => 'KOM-BSP/SOP/MAL-002',
+            'title' => 'Uji Upload Disguised Binary',
+            'department_id' => $deptFin->id,
+            'document_type_id' => $docType->id,
+            'effective_date' => now()->format('Y-m-d'),
+            'control_status' => 'TERKENDALI',
+            'confidentiality' => 'Biasa',
+            'attachments' => [
+                UploadedFile::fake()->createWithContent('binary.pdf', "\x7fELF\x02\x01\x01\x00randombinarypayload"),
+            ],
+        ])->assertSessionHasErrors('attachments.0');
+
+        // 4. Lampiran milik induk soft-deleted WAJIB 404 pada download, preview, dan delete; serta stored_path tersembunyi
+        $fakePdfBytes = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
+        Storage::disk('local')->put('private/documents/valid.pdf', $fakePdfBytes);
+        $sop = MasterDocument::create([
+            'document_number' => 'KOM-BSP/SOP/DEL-001',
+            'title' => 'SOP Uji Soft Delete Induk',
+            'department_id' => $deptFin->id,
+            'document_type_id' => $docType->id,
+            'version' => '01',
+            'effective_date' => now()->format('Y-m-d'),
+            'control_status' => 'TERKENDALI',
+            'confidentiality' => 'Biasa',
+            'file_path' => 'private/documents/valid.pdf',
+            'created_by' => $admin->id,
+        ]);
+        $fileAtt = FileAttachment::create([
+            'attachable_type' => MasterDocument::class,
+            'attachable_id' => $sop->id,
+            'original_name' => 'valid.pdf',
+            'stored_path' => 'private/documents/valid.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($fakePdfBytes),
+            'uploaded_by' => $admin->id,
+        ]);
+        $this->assertArrayNotHasKey('stored_path', $fileAtt->toArray());
+
+        // Preview aktif sukses & mencatat PREVIEW_ATTACHMENT di audit log
+        $this->actingAs($admin)->get(route('attachments.preview', $fileAtt->id))->assertOk();
+        $this->assertTrue(ActivityLog::where('action', 'PREVIEW_ATTACHMENT')->exists());
+
+        // Setelah induk di-soft-delete -> download/preview/destroy wajib 404
+        $sop->delete();
+        $this->actingAs($admin)->get(route('attachments.download', $fileAtt->id))->assertNotFound();
+        $this->actingAs($admin)->get(route('attachments.preview', $fileAtt->id))->assertNotFound();
+        $this->actingAs($admin)->delete(route('attachments.destroy', $fileAtt->id))->assertNotFound();
+
+        // 5. Hapus lampiran utama menyinkronkan legacy file_path agar legacy endpoint tidak bisa download lagi
+        Storage::disk('local')->put('private/documents/primary.pdf', $fakePdfBytes);
+        $sop2 = MasterDocument::create([
+            'document_number' => 'KOM-BSP/SOP/SYNC-001',
+            'title' => 'SOP Sync Legacy Path',
+            'department_id' => $deptFin->id,
+            'document_type_id' => $docType->id,
+            'version' => '01',
+            'effective_date' => now()->format('Y-m-d'),
+            'control_status' => 'TERKENDALI',
+            'confidentiality' => 'Biasa',
+            'file_path' => 'private/documents/primary.pdf',
+            'created_by' => $admin->id,
+        ]);
+        $primaryAtt = FileAttachment::create([
+            'attachable_type' => MasterDocument::class,
+            'attachable_id' => $sop2->id,
+            'original_name' => 'primary.pdf',
+            'stored_path' => 'private/documents/primary.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($fakePdfBytes),
+            'uploaded_by' => $admin->id,
+        ]);
+        $this->actingAs($admin)->delete(route('attachments.destroy', $primaryAtt->id))->assertRedirect();
+        $this->assertSame('', $sop2->fresh()->file_path);
+        $this->actingAs($admin)->get(route('documents.download', $sop2->id))->assertNotFound();
+
+        // 6. Auditor (punya update_minutes tapi tanpa update_meeting) dilarang hapus lampiran rapat Terjadwal (403)
+        Storage::disk('local')->put('private/meetings/undangan.pdf', $fakePdfBytes);
+        $meetingAtt = FileAttachment::create([
+            'attachable_type' => Meeting::class,
+            'attachable_id' => $openMeeting->id,
+            'original_name' => 'undangan.pdf',
+            'stored_path' => 'private/meetings/undangan.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($fakePdfBytes),
+            'uploaded_by' => $admin->id,
+        ]);
+        $this->actingAs($auditor)->delete(route('attachments.destroy', $meetingAtt->id))->assertForbidden();
+
+        // 7. Null-department auditee diblokir (403) dari SOP berklasifikasi 'RAHASIA' (case-insensitive)
+        $nullDeptAuditee = User::factory()->create(['role' => 'auditee', 'department_id' => null]);
+        $nullDeptAuditee->syncDefaultRolePermissions();
+        $secretSopUppercase = MasterDocument::create([
+            'document_number' => 'KOM-BSP/SOP/SEC-UPPER',
+            'title' => 'SOP Rahasia Uppercase',
+            'department_id' => $deptFin->id,
+            'document_type_id' => $docType->id,
+            'version' => '01',
+            'effective_date' => now()->format('Y-m-d'),
+            'control_status' => 'TERKENDALI',
+            'confidentiality' => 'RAHASIA',
+            'file_path' => 'private/documents/primary.pdf',
+            'created_by' => $admin->id,
+        ]);
+        $secretUpperAtt = FileAttachment::create([
+            'attachable_type' => MasterDocument::class,
+            'attachable_id' => $secretSopUppercase->id,
+            'original_name' => 'secret.pdf',
+            'stored_path' => 'private/documents/primary.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => strlen($fakePdfBytes),
+            'uploaded_by' => $admin->id,
+        ]);
+        $this->actingAs($nullDeptAuditee)->get(route('attachments.download', $secretUpperAtt->id))->assertForbidden();
+        $this->actingAs($nullDeptAuditee)->get(route('documents.download', $secretSopUppercase->id))->assertForbidden();
+
+        // 8. RSVP GET berulang bersifat idempoten (tidak menggandakan audit log)
+        $beforeCount = ActivityLog::where('action', 'MEETING_RSVP')->count();
+        $this->get(route('meetings.rsvp', ['token' => $attRecord->token, 'status' => 'attending']))->assertOk();
+        $this->get(route('meetings.rsvp', ['token' => $attRecord->token, 'status' => 'attending']))->assertOk();
+        $this->assertSame($beforeCount + 1, ActivityLog::where('action', 'MEETING_RSVP')->count());
+    }
+
+    public function test_all_27_application_routes_render_valid_inertia_pages_with_http_200(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+
+        // Halaman publik /login
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Auth/Login'));
+
+        // Seluruh 26 halaman terautentikasi (Operasional + 14 Data Master + Profil + Log + Panduan)
+        $authenticatedRoutes = [
+            'dashboard' => 'Dashboard',
+            'kpis.index' => 'Kpis/Index',
+            'documents.index' => 'Documents/Index',
+            'letters.internal' => 'Letters/Internal',
+            'letters.external' => 'Letters/External',
+            'dispositions.index' => 'Dispositions/Index',
+            'meetings.index' => 'Meetings/Index',
+            'minutes.index' => 'Meetings/MinutesIndex',
+            'users.index' => 'Users/Index',
+            'departments.index' => 'MasterData/Departments/Index',
+            'employees.index' => 'MasterData/Employees/Index',
+            'master-roles.index' => 'MasterData/Roles/Index',
+            'letter-types.index' => 'MasterData/LetterTypes/Index',
+            'document-types.index' => 'MasterData/DocumentTypes/Index',
+            'document-statuses.index' => 'MasterData/DocumentStatuses/Index',
+            'document-classifications.index' => 'MasterData/DocumentClassifications/Index',
+            'disposition-instructions.index' => 'MasterData/DispositionInstructions/Index',
+            'meeting-types.index' => 'MasterData/MeetingTypes/Index',
+            'meeting-rooms.index' => 'MasterData/MeetingRooms/Index',
+            'meeting-platforms.index' => 'MasterData/MeetingPlatforms/Index',
+            'kpi-categories.index' => 'MasterData/KpiCategories/Index',
+            'kpi-periods.index' => 'MasterData/KpiPeriods/Index',
+            'kpi-units.index' => 'MasterData/KpiUnits/Index',
+            'activity-logs.index' => 'ActivityLogs/Index',
+            'guide.index' => 'Guide/Index',
+            'profile.edit' => 'Profile/Edit',
+        ];
+
+        $this->actingAs($admin);
+        foreach ($authenticatedRoutes as $routeName => $expectedComponent) {
+            $this->get(route($routeName))
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->component($expectedComponent));
+        }
+
+        // Verifikasi tab Pengguna Aktif (default), Nonaktif (Arsip), dan Semua Pengguna pada /users
+        $inactiveStaff = User::factory()->create(['name' => 'Akun Nonaktif Uji', 'role' => 'auditor']);
+        $inactiveStaff->delete();
+
+        $this->get(route('users.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.tab', 'active')
+                ->where('users.data', fn ($items) => collect($items)->pluck('id')->contains($admin->id)
+                    && ! collect($items)->pluck('id')->contains($inactiveStaff->id))
+            );
+
+        $this->get(route('users.index', ['tab' => 'inactive']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.tab', 'inactive')
+                ->where('users.data', fn ($items) => collect($items)->pluck('id')->contains($inactiveStaff->id)
+                    && ! collect($items)->pluck('id')->contains($admin->id))
+            );
+
+        $this->get(route('users.index', ['tab' => 'all']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.tab', 'all')
+                ->where('users.data', fn ($items) => collect($items)->pluck('id')->contains($admin->id)
+                    && collect($items)->pluck('id')->contains($inactiveStaff->id))
+            );
     }
 }

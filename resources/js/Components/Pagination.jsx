@@ -1,5 +1,13 @@
 import { Link } from '@inertiajs/react';
 
+const formatPaginationLabel = (raw) =>
+    String(raw ?? '')
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .replace(/&amp;/g, '&')
+        .replace(/<[^>]*>/g, '')
+        .trim();
+
 export default function Pagination({ links }) {
     if (!links || links.length <= 3) return null;
 
@@ -51,9 +59,10 @@ export default function Pagination({ links }) {
                             return (
                                 <span
                                     key={idx}
-                                    dangerouslySetInnerHTML={{ __html: link.label }}
                                     className={`relative inline-flex items-center px-3.5 py-2 text-sm font-semibold text-gray-400 ring-1 ring-inset ring-gray-300 focus:outline-offset-0 ${roundedClass}`}
-                                />
+                                >
+                                    {formatPaginationLabel(link.label)}
+                                </span>
                             );
                         }
 
@@ -63,13 +72,14 @@ export default function Pagination({ links }) {
                                 href={link.url}
                                 preserveScroll
                                 preserveState
-                                dangerouslySetInnerHTML={{ __html: link.label }}
                                 className={`relative inline-flex items-center px-3.5 py-2 text-sm font-semibold ring-1 ring-inset ring-gray-300 focus:outline-offset-0 transition-colors ${roundedClass} ${
                                     link.active
                                         ? 'z-10 bg-[#194f2b] text-white ring-[#194f2b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
                                         : 'text-gray-900 hover:bg-gray-50'
                                 }`}
-                            />
+                            >
+                                {formatPaginationLabel(link.label)}
+                            </Link>
                         );
                     })}
                 </nav>

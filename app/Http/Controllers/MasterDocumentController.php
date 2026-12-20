@@ -425,7 +425,7 @@ class MasterDocumentController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh Dokumen Master SOP.');
         }
 
-        if (in_array($document->confidentiality, ['Rahasia', 'Sangat Rahasia'], true)) {
+        if (in_array(strtolower(trim((string) $document->confidentiality)), ['rahasia', 'sangat rahasia'], true)) {
             $hasSpecialRole = ! $user->isDepartmentScoped() || (bool) $user->is_pjs_active;
             $isOwnerDepartment = $user->department_id !== null
                 && $document->department_id !== null

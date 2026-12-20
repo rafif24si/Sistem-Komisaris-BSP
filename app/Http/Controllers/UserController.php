@@ -28,11 +28,19 @@ class UserController extends Controller
             abort(403, 'Akses Ditolak: Hanya Super Admin yang berhak mengakses kelola pengguna.');
         }
 
+        $tab = in_array($request->input('tab'), ['active', 'inactive', 'all'], true)
+            ? $request->input('tab')
+            : 'active';
         $search = $request->input('search');
         $role = $request->input('role');
         $departmentId = $request->input('department_id');
 
-        $query = User::withTrashed()->with(['department', 'employee.department', 'masterRole', 'permissions:id,name']);
+        $query = match ($tab) {
+            'inactive' => User::onlyTrashed(),
+            'all' => User::withTrashed(),
+            default => User::query(),
+        };
+        $query->with(['department', 'employee.department', 'masterRole', 'permissions:id,name']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -73,8 +81,16 @@ class UserController extends Controller
             ->values()
             ->all();
 
+        $activeCount = User::count();
+        $inactiveCount = User::onlyTrashed()->count();
+
         return Inertia::render('Users/Index', [
             'users' => $users,
+            'tabCounts' => [
+                'active' => $activeCount,
+                'inactive' => $inactiveCount,
+                'all' => $activeCount + $inactiveCount,
+            ],
             'departments' => $departments,
             'employees' => $employees,
             'roles' => $roles,
@@ -84,6 +100,7 @@ class UserController extends Controller
             'activePjsRoles' => PermissionController::resolveActivePjsRoleOptions(),
             'departmentScopedRoleCodes' => $departmentScopedRoleCodes,
             'filters' => [
+                'tab' => $tab,
                 'search' => $search,
                 'role' => $role,
                 'department_id' => $departmentId,

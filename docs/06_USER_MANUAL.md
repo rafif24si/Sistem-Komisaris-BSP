@@ -1,9 +1,9 @@
 # Panduan Pengguna (User Manual)
 ## SIAK (Sistem Informasi Administrasi Komisaris) — PT Bumi Siak Pusako
 
-**Versi Dokumen:** 4.0 (Transformasi SIAK — Gelombang 9)  
+**Versi Dokumen:** 4.1 (Final Pre-Handover SIAK — 14 Data Master & OWASP Hardening)  
 **Unit Pemilik:** Komisaris & Komite Audit PT Bumi Siak Pusako  
-**Lingkup:** Panduan Operasional Lengkap untuk Super Admin (`H. Heriyanto, S.H`), Pimpinan (Komisaris, Komite Audit, Manager), Staf Sekretariat, dan PIC Unit Kerja
+**Lingkup:** Panduan Operasional Lengkap untuk Super Admin (akun sistem; penandatangan resmi PDF `H. Heriyanto, S.H`), Komisaris, Komite Audit, TM System, Info & Compliance Auditor, dan PIC Unit Kerja
 
 ---
 
@@ -13,13 +13,13 @@
 ### Ruang Lingkup Modul
 1. **Dashboard Utama** (`/dashboard`) — 8 kontainer ringkasan, Filter Tahun (`letter_date`) / Bulan / Departemen, Diagram Batang Bulanan + dropdown kategori, Diagram Donat Distribusi Departemen (0 selisih) + dropdown kategori.
 2. **Target & Capaian Kinerja (KPI)** (`/kpis`) — Satuan Ukur dari Data Master (`Dokumen`, `Kegiatan`, `Hari`, `Persen`, `Laporan`), target default `0`, persentase, polaritas (`< 50%` Negatif / `>= 50%` Positif) & status ketercapaian otomatis, unggah bukti multi-file, dan cetak PDF Report Summary 5 bagian.
-3. **Dokumen Master SOP & Pedoman** (`/documents`) — Khusus SOP Komisaris, format surat resmi, dan aturan/pedoman dengan status **`Masih Layak Digunakan`**, klasifikasi `Biasa`/`Rahasia`, dan Multiple File Upload.
+3. **Dokumen Master SOP & Pedoman** (`/documents`) — Khusus SOP Komisaris, format surat resmi, dan aturan/pedoman dengan status kelayakan dinamis dari Data Master (**`Berlaku`** / **`Tidak Berlaku`**), klasifikasi `Biasa`/`Rahasia`, dan Multiple File Upload.
 4. **Surat Internal Komisaris** (`/letters/internal`) & **Surat Eksternal** (`/letters/external`) — Form adaptif per arah surat (`Masuk`, `Keluar` multi-departemen tujuan, `Tembusan`), jenis surat & kerahasiaan dari Data Master, dan Multiple File Upload.
 5. **Lembar Disposisi Digital** (`/dispositions`) — Hanya memilih surat belum didisposisikan, multi-penerima 10+ orang, **`Sifat Perintah`** (`Biasa` / `Segera`), Catatan Tambahan, Multiple File Upload berkas fisik disposisi, dan cetak PDF.
 6. **Manajemen Rapat** (`/meetings`) — Penjadwalan rapat Offline/Online, **`Sifat Rapat`** (`Umum` / `Terbatas`), **`Tanggal Rapat`**, lampiran undangan multi-file, email undangan, dan RSVP 1-klik.
 7. **e-Notulen** (`/minutes`) — Repositori notulen rapat selesai dengan alur utama **Unggah File Notulen (Multiple File Upload)** berbagai format dokumen aman lengkap dengan Pratinjau & Unduh.
 8. **E-Book Panduan Sistem** (`/panduan` & `/panduan/pdf`) — Panduan interaktif dari ikon buku di Topbar + ekspor PDF.
-9. **Pengaturan Sistem (Khusus Super Admin):** **`Kelola Pengguna dan Akses`** satu pintu (`/users`), **4 Grup Menu Data Master Bertab** (13 tabel referensi), dan **Log Aktivitas** (`/activity-logs`).
+9. **Pengaturan Sistem (Khusus Super Admin):** **`Kelola Pengguna dan Akses`** satu pintu (`/users`), **4 Grup Menu Data Master Bertab** (14 tabel referensi), dan **Log Aktivitas** (`/activity-logs`).
 
 ---
 
@@ -51,7 +51,7 @@
 
 ## 5. Dokumen Master SOP & Pedoman (`/documents`)
 - Modul ini khusus menyimpan **SOP Komisaris, format surat resmi, dan aturan/pedoman kerja** (bukan surat-menyurat harian).
-- Dokumen aktif berstatus **`Masih Layak Digunakan`** (`TERKENDALI`) dengan masa retensi otomatis 3 tahun ke tab **Arsip Kadaluarsa**.
+- Dokumen aktif berstatus **`Berlaku`** (`TERKENDALI`) dengan masa retensi otomatis 3 tahun ke tab **Tidak Berlaku / Arsip (Retensi 3 Thn)** (`KADALUARSA`), dan pilihan status kelayakan dikelola dinamis di **Master Persuratan & Dokumen → Status Kelayakan**.
 - Tingkat kerahasiaan ditarik dari Data Master (`Biasa`, `Rahasia`) dan mendukung **Multiple File Upload** di *Private Storage*.
 
 ---
@@ -86,10 +86,10 @@
 ---
 
 ## 9. Pengaturan Sistem Satu Pintu & 4 Grup Data Master *(Khusus Super Admin)*
-1. **`Kelola Pengguna dan Akses` (`/users`):** Dalam satu modal Tambah/Edit Pengguna, klik **`Atur Hak Akses & PJS`** untuk mencentang Matriks CRUD 9 Modul dan/atau menetapkan PJS, lalu klik **Simpan Pengguna** — akun, izin akses, dan PJS tersimpan bersamaan dalam satu transaksi database.
-2. **4 Grup Menu Data Master Bertab:**
-   - **Master Organisasi & SDM:** Departemen, Pegawai, Peran (Role).
-   - **Master Persuratan & Dokumen:** Jenis Surat, Tipe Dokumen, Status & Kerahasiaan, Instruksi Disposisi.
+1. **`Kelola Pengguna dan Akses` (`/users`):** Klik ikon perisai **`Atur Hak Akses & PJS`** di samping tombol Edit pada tabel pengguna (atau di dalam modal Tambah/Edit Pengguna) untuk mencentang Matriks CRUD 9 Modul (30 Izin) dan/atau menetapkan PJS, lalu klik **Simpan Pengguna** — akun, izin akses, dan PJS tersimpan bersamaan dalam satu transaksi database.
+2. **4 Grup Menu Data Master Bertab (14 Tabel):**
+   - **Master Departemen & Pegawai:** Departemen, Pegawai, Peran (Role).
+   - **Master Persuratan & Dokumen:** Jenis Surat, Tipe Dokumen, Status Kelayakan, Status & Kerahasiaan, Instruksi Disposisi.
    - **Master Rapat:** Jenis Rapat, Ruang Rapat, Platform Rapat.
    - **Master KPI:** Kategori KPI, Periode KPI, Satuan Ukur.
 3. **Log Aktivitas (`/activity-logs`):** Pemantauan Audit Trail lengkap dengan komparasi nilai lama vs baru.

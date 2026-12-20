@@ -9,6 +9,7 @@ import { Plus, Users as UsersIcon } from 'lucide-react';
 
 export default function Index({
     users = { data: [] },
+    tabCounts = { active: 0, inactive: 0, all: 0 },
     departments = [],
     employees = [],
     roles = [],
@@ -28,12 +29,14 @@ export default function Index({
     const [deptFilter, setDeptFilter] = useState(filters?.department_id || '');
     const userList = users?.data || [];
 
+    const activeTab = filters?.tab || 'active';
     const hasActiveFilters = Boolean(search || roleFilter || deptFilter);
 
     const handleFilterChange = (newFilters = {}) => {
         router.get(
             route('users.index'),
             {
+                tab: newFilters.tab !== undefined ? newFilters.tab : activeTab,
                 search: newFilters.search !== undefined ? newFilters.search : search,
                 role: newFilters.role !== undefined ? newFilters.role : roleFilter,
                 department_id: newFilters.department_id !== undefined ? newFilters.department_id : deptFilter,
@@ -46,7 +49,7 @@ export default function Index({
         setSearch('');
         setRoleFilter('');
         setDeptFilter('');
-        router.get(route('users.index'), {}, { preserveState: true, replace: true });
+        router.get(route('users.index'), { tab: activeTab }, { preserveState: true, replace: true });
     };
 
     const handleDelete = (targetUser) => {
@@ -93,6 +96,47 @@ export default function Index({
             }
         >
             <Head title="Kelola Pengguna dan Akses - SIAK PT BSP" />
+
+            <div className="border-b border-gray-200 mb-5 bg-white rounded-t-xl px-4 pt-2 shadow-sm">
+                <nav className="flex space-x-6 overflow-x-auto">
+                    <button
+                        type="button"
+                        onClick={() => handleFilterChange({ tab: 'active' })}
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 ${
+                            activeTab === 'active' ? 'border-[#194f2b] text-[#194f2b]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                        }`}
+                    >
+                        <span>Pengguna Aktif</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeTab === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}`}>
+                            {tabCounts.active ?? 0}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleFilterChange({ tab: 'inactive' })}
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 ${
+                            activeTab === 'inactive' ? 'border-red-600 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700'
+                        }`}
+                    >
+                        <span>Pengguna Nonaktif (Arsip)</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeTab === 'inactive' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
+                            {tabCounts.inactive ?? 0}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleFilterChange({ tab: 'all' })}
+                        className={`py-3 px-1 border-b-2 text-sm font-semibold whitespace-nowrap inline-flex items-center gap-2 ${
+                            activeTab === 'all' ? 'border-gray-800 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700'
+                        }`}
+                    >
+                        <span>Semua Pengguna</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${activeTab === 'all' ? 'bg-slate-200 text-slate-800' : 'bg-gray-100 text-gray-600'}`}>
+                            {tabCounts.all ?? 0}
+                        </span>
+                    </button>
+                </nav>
+            </div>
 
             <FilterBar
                 search={search}
@@ -146,7 +190,7 @@ export default function Index({
                         currentUser={currentUser}
                         roles={roles}
                         allRolesMap={allRolesMap}
-                        totalPermissions={allPermissions.length || 29}
+                        totalPermissions={allPermissions.length || 30}
                         onEdit={(user) => { setSelectedUser(user); setModalInitialView('form'); setIsModalOpen(true); }}
                         onEditAccess={(user) => { setSelectedUser(user); setModalInitialView('access'); setIsModalOpen(true); }}
                         onDelete={handleDelete}

@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import KpiCategoryModal from '@/Components/MasterData/KpiCategoryModal';
 import { Plus, Search, Edit, Trash2, Target } from 'lucide-react';
 
-export default function Index({ kpiCategories, filters }) {
+export default function Index({ kpiCategories = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

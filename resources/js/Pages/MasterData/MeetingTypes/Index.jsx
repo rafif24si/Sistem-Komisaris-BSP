@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MeetingTypeModal from '@/Components/MasterData/MeetingTypeModal';
 import { Plus, Search, Edit, Trash2, Calendar } from 'lucide-react';
 
-export default function Index({ meetingTypes, filters }) {
+export default function Index({ meetingTypes = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedType, setSelectedType] = useState(null);
     const [search, setSearch] = useState(filters.search || '');
@@ -33,7 +33,7 @@ export default function Index({ meetingTypes, filters }) {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">Master Jenis Rapat</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Kelola kategori agenda rapat audit (Entry, Exit, Rutin, Khusus)</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Kelola kategori agenda rapat Komisaris &amp; Komite Audit (Rapat Pleno, Koordinasi, Komite Audit, Khusus)</p>
                     </div>
                     <button
                         onClick={() => { setSelectedType(null); setIsModalOpen(true); }}

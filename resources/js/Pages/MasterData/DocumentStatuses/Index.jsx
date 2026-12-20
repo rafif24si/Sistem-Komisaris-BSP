@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DocumentStatusModal from '@/Components/MasterData/DocumentStatusModal';
 import { Plus, Search, Edit, Trash2, Lock, FileCheck2, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ statuses, filters = {} }) {
+export default function Index({ statuses = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selected, setSelected] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

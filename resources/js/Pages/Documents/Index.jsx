@@ -8,7 +8,7 @@ import DocumentDetailModal from '@/Components/Documents/DocumentDetailModal';
 import DocumentTableRow from '@/Components/Documents/DocumentTableRow';
 import { Plus, FileText, Info } from 'lucide-react';
 
-export default function Index({ documents, departments = [], documentTypes = [], classifications = [], documentStatuses = [], availableYears = [], filters = {} }) {
+export default function Index({ documents = { data: [], links: [] }, departments = [], documentTypes = [], classifications = [], documentStatuses = [], availableYears = [], filters = {} }) {
     const { permissions = [] } = usePage().props.auth;
     const canCreate = permissions.includes('create_sop');
     const canEdit = permissions.includes('update_sop');

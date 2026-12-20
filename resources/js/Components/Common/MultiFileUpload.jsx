@@ -2,6 +2,14 @@ import { useRef } from 'react';
 import { Upload, X, FileText, Trash2 } from 'lucide-react';
 import InputError from '@/Components/InputError';
 
+export const getAttachmentError = (errors, field = 'attachments', legacyKey = null) => {
+    if (!errors) return null;
+    if (errors[field]) return errors[field];
+    const nested = Object.entries(errors).find(([k]) => k.startsWith(`${field}.`));
+    if (nested) return nested[1];
+    return legacyKey ? errors[legacyKey] || null : null;
+};
+
 const formatBytes = (bytes) => {
     if (!bytes) return '';
     if (bytes < 1024) return `${bytes} B`;

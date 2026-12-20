@@ -714,7 +714,10 @@ class MeetingController extends Controller
     {
         $user = Auth::user();
 
-        if ((! $user->hasPermission('read_meeting') && ! $user->hasPermission('read_minutes')) || ! $meeting->canBeAccessedBy($user)) {
+        $hasPerm = $meeting->is_past_archive
+            ? $user->hasPermission('read_minutes')
+            : ($user->hasPermission('read_meeting') || $user->hasPermission('read_minutes'));
+        if (! $hasPerm || ! $meeting->canBeAccessedBy($user)) {
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh lampiran rapat ini.');
         }
 
@@ -722,7 +725,9 @@ class MeetingController extends Controller
         $matchedAttachment = $path ? $meeting->attachments()->where('stored_path', $path)->first() : null;
         $downloadName = $matchedAttachment?->original_name ?: ($path ? basename($path) : null);
         if (! $path || ! Storage::disk('local')->exists($path)) {
-            $fallback = $meeting->attachments()->first();
+            $fallback = $meeting->attachments()
+                ->where('stored_path', 'not like', '%/minutes/%')
+                ->first();
             if ($fallback && Storage::disk('local')->exists($fallback->stored_path)) {
                 $path = $fallback->stored_path;
                 $downloadName = $fallback->original_name ?: basename($path);
@@ -750,11 +755,17 @@ class MeetingController extends Controller
             abort(403, 'Akses Ditolak: Anda tidak memiliki izin untuk mengunduh file notulen rapat ini.');
         }
 
+        if ($meeting->status !== 'Selesai' && ! $meeting->is_past_archive) {
+            abort(403, 'Akses Ditolak: File notulen hanya tersedia untuk rapat yang telah selesai atau arsip rapat lampau.');
+        }
+
         $path = $meeting->minutes_attachment_path;
         $matchedAttachment = $path ? $meeting->attachments()->where('stored_path', $path)->first() : null;
         $downloadName = $matchedAttachment?->original_name ?: null;
         if (! $path || ! Storage::disk('local')->exists($path)) {
-            $fallback = $meeting->attachments()->first();
+            $fallback = $meeting->attachments()
+                ->where('stored_path', 'like', '%/minutes/%')
+                ->first();
             if ($fallback && Storage::disk('local')->exists($fallback->stored_path)) {
                 $path = $fallback->stored_path;
                 $downloadName = $fallback->original_name ?: basename($path);
@@ -860,8 +871,8 @@ class MeetingController extends Controller
             abort(404, 'Tautan konfirmasi kehadiran sudah tidak berlaku karena rapat telah dibatalkan, selesai, atau dihapus.');
         }
 
-        // Hindari duplikasi update, notifikasi, dan audit log saat redirect PRG dari saveRsvpReason()
-        if (session()->has('reason_saved') && $attendance->status === $status) {
+        // Idempoten: hindari duplikasi update, notifikasi, dan audit log saat redirect PRG atau reload tautan yang sama
+        if ((session()->has('reason_saved') || $attendance->responded_at !== null) && $attendance->status === $status) {
             return view('meetings.rsvp_confirmation', [
                 'attendance' => $attendance,
                 'meeting' => $meeting,

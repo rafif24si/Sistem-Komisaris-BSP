@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import EmployeeModal from '@/Components/MasterData/EmployeeModal';
 import { Plus, Search, Edit, Trash2, UserCheck, Users, Mail, Building } from 'lucide-react';
 
-export default function Index({ employees, departments = [], filters }) {
+export default function Index({ employees = { data: [], links: [] }, departments = [], filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

@@ -36,6 +36,11 @@ class AttachmentController extends Controller
         $user = Auth::user();
         $this->authorizeRead($user, $attachment);
 
+        ActivityLogger::log(
+            'PREVIEW_ATTACHMENT',
+            "Mempratinjau berkas lampiran: {$attachment->original_name}"
+        );
+
         return AttachmentService::preview($attachment);
     }
 
@@ -45,7 +50,11 @@ class AttachmentController extends Controller
         $this->authorizeDelete($user, $attachment);
 
         $name = $attachment->original_name;
+        $deletedPath = $attachment->stored_path;
+        $target = $attachment->attachable;
         $attachment->delete();
+
+        $this->syncLegacyPathAfterDelete($target, $deletedPath);
 
         ActivityLogger::log(
             'DELETE_ATTACHMENT',
@@ -55,6 +64,36 @@ class AttachmentController extends Controller
         return redirect()->back()->with('success', "Lampiran '{$name}' berhasil dihapus.");
     }
 
+    /**
+     * Keep parent's legacy primary file column synced when its referenced attachment is soft-deleted.
+     */
+    private function syncLegacyPathAfterDelete(mixed $target, ?string $deletedPath): void
+    {
+        if (! $target || ! $deletedPath) {
+            return;
+        }
+
+        if ($target instanceof MasterDocument && $target->file_path === $deletedPath) {
+            $nextPath = $target->attachments()->value('stored_path') ?? '';
+            $target->update(['file_path' => $nextPath]);
+        } elseif ($target instanceof Letter && $target->attachment_path === $deletedPath) {
+            $nextPath = $target->attachments()->value('stored_path');
+            $target->update(['attachment_path' => $nextPath]);
+        } elseif ($target instanceof Kpi && $target->evidence_path === $deletedPath) {
+            $nextPath = $target->attachments()->value('stored_path');
+            $target->update(['evidence_path' => $nextPath]);
+        } elseif ($target instanceof Meeting) {
+            if ($target->attachment_path === $deletedPath) {
+                $nextPath = $target->attachments()->where('stored_path', 'not like', '%/minutes/%')->value('stored_path');
+                $target->update(['attachment_path' => $nextPath]);
+            }
+            if ($target->minutes_attachment_path === $deletedPath) {
+                $nextPath = $target->attachments()->where('stored_path', 'like', '%/minutes/%')->value('stored_path');
+                $target->update(['minutes_attachment_path' => $nextPath]);
+            }
+        }
+    }
+
     private function authorizeRead(?User $user, FileAttachment $attachment): void
     {
         if (! $user) {
@@ -62,7 +101,7 @@ class AttachmentController extends Controller
         }
 
         $target = $attachment->attachable;
-        if (! $target) {
+        if (! $target || (method_exists($target, 'trashed') && $target->trashed())) {
             abort(404, 'Dokumen induk lampiran tidak ditemukan.');
         }
 
@@ -107,9 +146,15 @@ class AttachmentController extends Controller
         }
 
         if ($target instanceof Meeting) {
-            $hasPerm = $target->status === 'Selesai'
-                ? ($user->hasPermission('read_minutes') || $user->hasPermission('read_meeting'))
-                : $user->hasPermission('read_meeting');
+            $isMinutesFile = (bool) $target->is_past_archive
+                || str_contains((string) $attachment->stored_path, '/minutes/');
+            if ($isMinutesFile) {
+                $hasPerm = $user->hasPermission('read_minutes');
+            } else {
+                $hasPerm = $target->status === 'Selesai'
+                    ? ($user->hasPermission('read_minutes') || $user->hasPermission('read_meeting'))
+                    : $user->hasPermission('read_meeting');
+            }
             if (! $hasPerm || ! $target->canBeAccessedBy($user)) {
                 abort(403, 'Akses Ditolak: Anda tidak memiliki izin mengakses lampiran rapat/notulen ini.');
             }
@@ -120,8 +165,11 @@ class AttachmentController extends Controller
             if (! $user->hasPermission('read_sop')) {
                 abort(403, 'Akses Ditolak.');
             }
-            $isSecret = in_array(strtolower((string) $target->confidentiality), ['rahasia', 'sangat rahasia'], true);
-            if ($isSecret && $isDeptScoped && (int) $user->department_id !== (int) $target->department_id) {
+            $isSecret = in_array(strtolower(trim((string) $target->confidentiality)), ['rahasia', 'sangat rahasia'], true);
+            $isOwnerDept = $user->department_id !== null
+                && $target->department_id !== null
+                && (int) $user->department_id === (int) $target->department_id;
+            if ($isSecret && $isDeptScoped && ! $isOwnerDept) {
                 abort(403, 'Akses Ditolak: Dokumen berklasifikasi Rahasia hanya dapat diunduh unit terkait atau internal Komisaris.');
             }
             return;
@@ -143,12 +191,16 @@ class AttachmentController extends Controller
             abort(403, 'Akses Ditolak.');
         }
 
+        $target = $attachment->attachable;
+        if (! $target || (method_exists($target, 'trashed') && $target->trashed())) {
+            abort(404, 'Dokumen induk lampiran tidak ditemukan.');
+        }
+
         if ($user->role === 'super_admin') {
             return;
         }
 
         $isDeptScoped = $user->isDepartmentScoped() && ! $user->is_pjs_active;
-        $target = $attachment->attachable;
 
         if ($target instanceof Letter) {
             $perm = $target->scope === 'external' ? 'update_letters_external' : 'update_letters_internal';
@@ -186,9 +238,12 @@ class AttachmentController extends Controller
             if (! $target->canBeAccessedBy($user)) {
                 abort(403, 'Akses Ditolak: Anda tidak memiliki akses ke rapat ini.');
             }
-            $allowed = $target->status === 'Selesai'
+            $isMinutesContext = $target->status === 'Selesai'
+                || (bool) $target->is_past_archive
+                || str_contains((string) $attachment->stored_path, '/minutes/');
+            $allowed = $isMinutesContext
                 ? $user->hasPermission('update_minutes')
-                : ($user->hasPermission('update_meeting') || $user->hasPermission('update_minutes'));
+                : $user->hasPermission('update_meeting');
             if (! $allowed) {
                 abort(403, 'Akses Ditolak.');
             }
@@ -199,8 +254,11 @@ class AttachmentController extends Controller
             if (! $user->hasPermission('update_sop')) {
                 abort(403, 'Akses Ditolak.');
             }
-            $isSecret = in_array(strtolower((string) $target->confidentiality), ['rahasia', 'sangat rahasia'], true);
-            if ($isSecret && $isDeptScoped && (int) $user->department_id !== (int) $target->department_id) {
+            $isSecret = in_array(strtolower(trim((string) $target->confidentiality)), ['rahasia', 'sangat rahasia'], true);
+            $isOwnerDept = $user->department_id !== null
+                && $target->department_id !== null
+                && (int) $user->department_id === (int) $target->department_id;
+            if ($isSecret && $isDeptScoped && ! $isOwnerDept) {
                 abort(403, 'Akses Ditolak: Anda tidak dapat menghapus lampiran dokumen rahasia unit lain.');
             }
             return;

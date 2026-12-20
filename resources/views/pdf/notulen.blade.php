@@ -101,7 +101,7 @@
                 <td width="77%" align="left" valign="top" style="width: 77%; vertical-align: top;">
                     {{ \Carbon\Carbon::parse($meeting->meeting_date_start)->locale('id')->isoFormat('dddd, D MMMM Y') }}
                     @if($meeting->meeting_date_end && !\Carbon\Carbon::parse($meeting->meeting_date_start)->isSameDay(\Carbon\Carbon::parse($meeting->meeting_date_end)))
-                        &nbsp;s/d&nbsp;{{ \Carbon\Carbon::parse($meeting->meeting_date_end)->locale('id')->isoFormat('dddd, D MMMM Y') }}
+                        &nbsp;s.d.&nbsp;{{ \Carbon\Carbon::parse($meeting->meeting_date_end)->locale('id')->isoFormat('dddd, D MMMM Y') }}
                     @endif
                 </td>
             </tr>
@@ -110,7 +110,7 @@
                 <td width="3%" align="center" valign="top" style="width: 3%; text-align: center; vertical-align: top;">:</td>
                 <td width="77%" align="left" valign="top" style="width: 77%; vertical-align: top;">
                     @if($meeting->start_time)
-                        {{ substr($meeting->start_time, 0, 5) }} WIB s.d {{ $meeting->end_time ? substr($meeting->end_time, 0, 5) . ' WIB' : 'Selesai' }}
+                        {{ substr($meeting->start_time, 0, 5) }} WIB s.d. {{ $meeting->end_time ? substr($meeting->end_time, 0, 5) . ' WIB' : 'Selesai' }}
                     @else
                         Sesuai Arsip Pelaksanaan
                     @endif

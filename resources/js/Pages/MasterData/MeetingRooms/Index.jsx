@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import MeetingRoomModal from '@/Components/MasterData/MeetingRoomModal';
 import { Plus, Search, Edit, Trash2, DoorClosed, Users } from 'lucide-react';
 
-export default function Index({ meetingRooms, filters }) {
+export default function Index({ meetingRooms = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

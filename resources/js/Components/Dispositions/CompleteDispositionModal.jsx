@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { X, CheckSquare } from 'lucide-react';
 
 export default function CompleteDispositionModal({ isOpen, onClose, disposition }) {
@@ -96,7 +96,7 @@ export default function CompleteDispositionModal({ isOpen, onClose, disposition 
                         files={data.attachments}
                         onChange={(files) => setData('attachments', files)}
                         helperText="Format aman (PDF/DOC/XLS/JPG/PNG, maks. 10MB per file)."
-                        error={errors.attachments || errors['attachments.0']}
+                        error={getAttachmentError(errors, 'attachments')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">

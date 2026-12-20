@@ -30,7 +30,7 @@ class DemoDataSeeder extends Seeder
 
         $admin = User::where('email', 'superadmin@bsp.com')->first();
         $manager = User::where('email', 'manager@bsp.com')->first();
-        $leadAuditor = User::where('email', 'auditor@bsp.com')->first();
+        $leadAuditor = User::where('email', 'compliance.auditor@bsp.co.id')->first();
         $auditorKeu = $leadAuditor;
 
         $docTypes = [
@@ -293,7 +293,7 @@ class DemoDataSeeder extends Seeder
                 'start_time' => '09:00:00',
                 'end_time' => '11:30:00',
                 'location' => 'https://zoom.us/j/9284719284?pwd=BSP2026Meeting',
-                'invitees' => ['auditor@bsp.com', 'auditee.qhse@bsp.com'],
+                'invitees' => ['compliance.auditor@bsp.co.id', 'auditee.qhse@bsp.com'],
                 'discussion_points' => 'Pembahasan ruang lingkup audit, ketersediaan dokumen AMDAL, izin pembuangan limbah air terproduksi, dan jadwal peninjauan lapangan Zamrud.',
                 'decisions' => "1. Tim QHSE menyiapkan seluruh dokumen sertifikasi K3 sebelum hari Kamis.\n2. Peninjauan lapangan dijadwalkan pada tanggal 30 Oktober 2026.\n3. PIC lapangan wajib mendampingi tim auditor selama pengujian emisi cerobong.",
                 'status' => 'Terjadwal',
@@ -310,7 +310,7 @@ class DemoDataSeeder extends Seeder
                 'start_time' => '14:00:00',
                 'end_time' => '16:00:00',
                 'location' => 'Ruang Rapat Komisaris PT BSP, Gd. Surya Dumai Lt. 6',
-                'invitees' => ['manager@bsp.com', 'auditor@bsp.com', 'auditee.qhse@bsp.com'],
+                'invitees' => ['manager@bsp.com', 'compliance.auditor@bsp.co.id', 'auditee.qhse@bsp.com'],
                 'discussion_points' => 'Pemaparan draf evaluasi terkait waktu tunggu suku cadang rig pengeboran dan kepatuhan pembayaran termin vendor kontraktor.',
                 'decisions' => "1. Manajemen Operasi menerima draf rekomendasi Komisaris.\n2. Departemen Operasi akan menyerahkan matriks tanggapan manajemen dalam tempo 14 hari kalender.\n3. Sekretariat Komisaris akan memantau pelaksanaan perbaikan berkala.",
                 'status' => 'Terjadwal',
@@ -327,7 +327,7 @@ class DemoDataSeeder extends Seeder
                 'start_time' => '08:30:00',
                 'end_time' => '10:00:00',
                 'location' => 'Ruang Rapat Komisaris Lantai 6',
-                'invitees' => ['manager@bsp.com', 'auditor@bsp.com'],
+                'invitees' => ['manager@bsp.com', 'compliance.auditor@bsp.co.id'],
                 'discussion_points' => 'Monitoring penyelesaian program pengawasan tahunan dan penutupan rekomendasi sebelumnya.',
                 'decisions' => 'Fokus penuntasan program pengawasan tahunan mencapai 95% sebelum akhir November 2026.',
                 'status' => 'Terjadwal',
@@ -347,7 +347,7 @@ class DemoDataSeeder extends Seeder
             [
                 'user_id' => $manager->id,
                 'action' => 'CREATE_DISPOSITION',
-                'description' => 'Menerbitkan disposisi rahasia tindak lanjut klarifikasi lifting SKK Migas kepada Rendra Pratama',
+                'description' => 'Menerbitkan disposisi tindak lanjut klarifikasi lifting SKK Migas kepada TM System, Info & Compliance Auditor',
                 'ip_address' => '192.168.1.10',
             ],
             [

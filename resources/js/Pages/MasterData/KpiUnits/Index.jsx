@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import KpiUnitModal from '@/Components/MasterData/KpiUnitModal';
 import { Plus, Search, Edit, Trash2, Ruler, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ kpiUnits, filters = {} }) {
+export default function Index({ kpiUnits = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selected, setSelected] = useState(null);
     const [search, setSearch] = useState(filters.search || '');
@@ -29,7 +29,7 @@ export default function Index({ kpiUnits, filters = {} }) {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">Master KPI</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Kelola satuan ukur target kinerja KPI (Persen, Hari, Dokumen, Laporan)</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Kelola satuan ukur target kinerja KPI (Dokumen, Kegiatan, Hari, Persen, Laporan)</p>
                     </div>
                     <button
                         onClick={() => { setSelected(null); setIsModalOpen(true); }}

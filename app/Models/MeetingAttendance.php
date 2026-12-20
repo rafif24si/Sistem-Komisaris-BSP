@@ -20,6 +20,10 @@ class MeetingAttendance extends Model
         'responded_at',
     ];
 
+    protected $hidden = [
+        'token',
+    ];
+
     protected function casts(): array
     {
         return [

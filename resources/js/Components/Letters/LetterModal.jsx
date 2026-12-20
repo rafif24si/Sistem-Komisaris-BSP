@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import LetterMainFields from '@/Components/Letters/LetterMainFields';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X } from 'lucide-react';
 
@@ -186,7 +186,7 @@ export default function LetterModal({
                         removedIds={data.remove_attachment_ids}
                         onToggleRemoveExisting={toggleRemoveExisting}
                         required={!isEdit}
-                        error={errors.attachments || errors['attachments.0'] || errors.file}
+                        error={getAttachmentError(errors, 'attachments', 'file')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-100">

@@ -204,8 +204,7 @@
                     @endif
                 </td>
                 <td width="68%" align="center" valign="middle" style="width: 68%; text-align: center; vertical-align: middle;">
-                    <span style="font-size: 13pt; font-weight: bold; white-space: nowrap; color: #000000; letter-spacing: 0.2px;">KOMISARIS</span>
-                    <div style="font-size: 10.5pt; font-weight: bold; color: #000000; margin-top: 1px;">PT BUMI SIAK PUSAKO</div>
+                    <span style="font-size: 13pt; font-weight: bold; white-space: nowrap; color: #000000; letter-spacing: 0.2px;">KOMISARIS PT BUMI SIAK PUSAKO</span>
                     <div style="font-size: 8.5pt; font-weight: normal; line-height: 1.35; margin-top: 2px; color: #000000;">
                         Gedung Surya Dumai Lt. 6 Jalan Jendral Sudirman No. 395, Pekanbaru 28116<br>
                         Telp : (62 0761) 855764 – Fax : (62 0761) 855765 | Website : https://www.bsp.co.id

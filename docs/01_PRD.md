@@ -7,20 +7,20 @@
 - **Solusi:** Membangun platform terpusat **SIAK** untuk mengintegrasikan Kontrol Dokumen (Persuratan adaptif, Disposisi Multi-Penerima 10+ orang, Arsip SOP), Manajemen Rapat (Jadwal & RSVP Kehadiran), Repositori **e-Notulen** (berbasis unggahan multi-file aman), serta Pemantauan Target Kinerja (KPI) dengan kalkulasi persentase & polaritas otomatis dalam satu ekosistem yang aman dan terlacak.
 
 ## 2. Peran Pengguna (User Roles & Hak Akses)
-1. **Super Admin (`H. Heriyanto, S.H` — default Super Administrator):** Memiliki akses penuh dan mutlak ke seluruh modul dan data. Satu-satunya peran yang berhak mengakses menu satu pintu **`Kelola Pengguna dan Akses`** (`/users`), mengelola seluruh 13 tabel Data Master yang diringkas dalam **4 halaman bertab**, dan memantau seluruh Log Aktivitas.
-2. **Pimpinan (Komisaris, Komite Audit, dan Manager):** Melihat statistik dashboard, membuat jadwal rapat, menerbitkan instruksi disposisi multi-penerima, mengelola e-Notulen, mengelola KPI, dan memberikan persetujuan (*approval*) pada surat keluar.
-3. **Staf Sekretariat Komisaris:** Menginput konsep surat keluar, mencatat surat masuk & tembusan, mengunggah berkas e-Notulen, menindaklanjuti instruksi disposisi, dan mengakses dokumen pedoman.
-4. **Unit Kerja / PIC Departemen (Peran opsional `department_only`):** Hanya dapat melihat surat/undangan yang terkait departemennya, melihat e-Notulen rapat jika diundang, dan melaporkan tindak lanjut disposisi/follow-up.
+1. **Super Admin (`Super Admin` — akun sistem; penandatangan resmi PDF default `H. Heriyanto, S.H`):** Memiliki akses penuh dan mutlak ke seluruh modul dan data. Satu-satunya peran yang berhak mengakses menu satu pintu **`Kelola Pengguna dan Akses`** (`/users`), mengelola seluruh 14 tabel Data Master yang diringkas dalam **4 halaman bertab**, dan memantau seluruh Log Aktivitas.
+2. **Komisaris & Komite Audit:** Melihat statistik dashboard, membuat jadwal rapat, menerbitkan instruksi disposisi multi-penerima, mengelola e-Notulen, mengelola KPI, dan memberikan persetujuan (*approval*) pada surat keluar (Komisaris secara langsung; Komite Audit dapat ditunjuk sebagai PJS saat Komisaris berhalangan).
+3. **TM System, Info & Compliance Auditor:** Menginput konsep surat keluar, mencatat surat masuk & tembusan, mengelola Dokumen Master SOP, menjadwalkan rapat & mengunggah berkas e-Notulen, memperbarui progres KPI & disposisi, serta memantau Log Aktivitas dari sisi kepatuhan.
+4. **Unit Kerja / PIC Departemen (Peran opsional `department_only`):** Hanya dapat melihat surat/undangan yang terkait departemennya, melihat e-Notulen rapat jika diundang, dan melaporkan tindak lanjut pada Lembar Disposisi.
 
 ### Manajemen Pengguna & Hak Akses Satu Pintu (`Kelola Pengguna dan Akses`):
-- **Satu Pintu (`/users`):** Menggabungkan manajemen akun pengguna, Matriks Hak Akses CRUD (9 Modul termasuk `read_activity_log`), dan penugasan **PJS (Penanggung Jawab Sementara)** ke dalam satu antarmuka terpadu.
-- **Alur Transaksional:** Kolom **`Akses`** pada tabel daftar pengguna serta tombol **`Atur Hak Akses & PJS`** di dalam form Tambah/Edit Pengguna membuka checklist Matriks CRUD + PJS, kembali ke form pengguna, lalu menyimpan akun beserta izin & PJS secara atomik dalam satu transaksi `DB::transaction()`. Rute lama `/permissions` secara otomatis mengarahkan (*redirect*) ke `/users`.
+- **Satu Pintu (`/users`):** Menggabungkan manajemen akun pengguna, Matriks Hak Akses CRUD (9 Modul / 30 Izin termasuk `read_activity_log`), dan penugasan **PJS (Penanggung Jawab Sementara)** ke dalam satu antarmuka terpadu.
+- **Alur Transaksional:** Tombol ikon perisai **`Atur Hak Akses & PJS`** (di kolom `Aksi` tepat di sebelah tombol Edit) serta tombol **`Atur Hak Akses & PJS`** di dalam form Tambah/Edit Pengguna membuka checklist Matriks CRUD + PJS, kembali ke form pengguna, lalu menyimpan akun beserta izin & PJS secara atomik dalam satu transaksi `DB::transaction()` (sementara kolom `Akses` menampilkan ringkasan `X / 30 Izin` atau `Akses Penuh`). Rute lama `/permissions` secara otomatis mengarahkan (*redirect*) ke `/users`.
 - **Proteksi Keamanan:** Akses Pengaturan Sistem & Data Master mutlak milik `super_admin` (tidak muncul di matriks peran lain); proteksi anti-*self-delete*, anti-*self-demote*, sinkronisasi 2 arah `employees` <-> `users`, dan blokir PJS bagi peran `department_only` tetap aktif.
 
 ## 3. Spesifikasi Modul & Fitur Utama
 
 ### Modul 1: Autentikasi, Dashboard Analitik & Navigasi SIAK
-- **Identitas Sistem & Sapaan Dashboard:** Seluruh judul, sidebar, topbar, email, dan kop PDF menggunakan **`SIAK (Sistem Informasi Administrasi Komisaris)`** dengan sapaan utama memakai **`SIAK`** kapital semua (*"Selamat Datang di SIAK, H. Heriyanto, S.H"*).
+- **Identitas Sistem & Sapaan Dashboard:** Seluruh judul, sidebar, topbar, email, dan kop PDF menggunakan **`SIAK (Sistem Informasi Administrasi Komisaris)`** dengan sapaan utama memakai **`SIAK`** kapital semua (*"Selamat Datang di SIAK, [Nama Pengguna]"*).
 - **Standar Blok TTD PDF:** Format resmi tanpa baris `Komisaris` di atas `PT Bumi Siak Pusako` (`Pekanbaru, [Tanggal]` -> **`PT Bumi Siak Pusako`** -> ruang tanda tangan -> **`H. Heriyanto, S.H`** -> `Komisaris` / jabatan penandatangan dinamis). Seluruh PDF dilindungi guard `User::resolveFormalSignerName()` sehingga email/nama generik (seperti `superadmin@bsp.co.id`) tidak pernah tercetak.
 - **8 Kontainer Ringkasan Dashboard (`/dashboard`):**
   1. **Total Persuratan** = murni `Surat Masuk + Surat Keluar + Surat Tembusan`.
@@ -28,16 +28,16 @@
   3. **Surat Keluar** (internal + eksternal).
   4. **Surat Tembusan** (internal + eksternal).
   5. **Disposisi Aktif** (`pending` & `in_progress`).
-  6. **Dokumen Master SOP** (`TERKENDALI` / Masih Layak Digunakan).
+  6. **Dokumen Master SOP** (`TERKENDALI` / `Berlaku`).
   7. **Jadwal Rapat Terdekat** (`Terjadwal`).
   8. **e-Notulen / Rapat Selesai** (`Selesai`).
 - **Filter Global & Visualisasi Zero-Mismatch:**
   - Filter Tahun berbasis `letter_date` (bukan `created_at`), `Semua Bulan`, dan `Semua Departemen`.
   - **Diagram Batang Bulanan:** Label nama bulan lengkap (`Januari`–`Desember`) + dropdown kategori (`Semua Surat`, `Surat Masuk`, `Surat Keluar`, `Surat Tembusan`).
   - **Diagram Donat Distribusi Departemen:** Dropdown kategori (`Semua Surat`, `Surat Masuk`, `Surat Keluar`, `Surat Tembusan`), pemetaan akurat (`Masuk` via `sender_department_id`, `Keluar` via `letter_departments`/`recipient_department_id`, `Tembusan` via `recipient_department_id`, fallback `Eksternal / Lainnya`), menampilkan seluruh departemen tanpa pemotongan sehingga **angka kartu atas = angka total donat = jumlah seluruh rincian bawah (0 selisih)**.
-- **4 Grup Menu Data Master Bertab (13 Tabel Master):**
-  1. **Master Organisasi & SDM:** *Departemen*, *Pegawai*, *Peran (Role)*.
-  2. **Master Persuratan & Dokumen:** *Jenis Surat* (`letter_types`), *Tipe Dokumen* (`document_types`), *Status & Kerahasiaan* (`document_classifications`), *Instruksi Disposisi* (`disposition_instructions`).
+- **4 Grup Menu Data Master Bertab (14 Tabel Master):**
+  1. **Master Departemen & Pegawai:** *Departemen*, *Pegawai*, *Peran (Role)*.
+  2. **Master Persuratan & Dokumen:** *Jenis Surat* (`letter_types`), *Tipe Dokumen* (`document_types`), *Status Kelayakan* (`document_statuses`), *Status & Kerahasiaan* (`document_classifications`), *Instruksi Disposisi* (`disposition_instructions`).
   3. **Master Rapat:** *Jenis Rapat*, *Ruang Rapat*, *Platform Rapat*.
   4. **Master KPI:** *Kategori KPI*, *Periode KPI*, *Satuan Ukur* (`kpi_units`).
 - **E-Book Panduan Sistem (`/panduan` & `/panduan/pdf`):** Panduan interaktif role-aware beserta ekspor PDF.
@@ -74,4 +74,4 @@
 
 ### Modul 6: Dokumen Master SOP & Pedoman (`/documents`)
 - **Cakupan Khusus:** Khusus untuk **SOP Komisaris, format surat resmi, serta aturan & pedoman kerja** (bukan surat harian).
-- **Redaksi Status & Klasifikasi Dinamis:** Status aktif ditampilkan sebagai **`Masih Layak Digunakan`** (`TERKENDALI`), retensi otomatis 3 tahun ke `Kadaluarsa`, kerahasiaan dinamis dari `document_classifications` (`Biasa` / `Rahasia`), dan **Multiple File Upload** di penyimpanan privat.
+- **Redaksi Status & Klasifikasi Dinamis:** Status kelayakan ditarik dinamis dari Data Master `document_statuses` (**`Berlaku`** [`TERKENDALI`] & **`Tidak Berlaku`** [`KADALUARSA`], dapat ditambah status kustom), retensi otomatis 3 tahun ke `Tidak Berlaku`, kerahasiaan dinamis dari `document_classifications` (`Biasa` / `Rahasia`), dan **Multiple File Upload** di penyimpanan privat.

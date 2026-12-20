@@ -110,7 +110,6 @@ export default function StatusBadge({ status, type = 'status', customLabel = nul
             Biasa: 'bg-emerald-100 text-emerald-800 border-emerald-200',
             Segera: 'bg-blue-100 text-blue-800 border-blue-200',
             Rahasia: 'bg-red-100 text-red-800 border-red-200 font-bold',
-            Kilat: 'bg-red-100 text-red-800 border-red-200 font-bold',
         };
         if (map[status]) style = map[status];
     } else if (type === 'rsvp_status') {

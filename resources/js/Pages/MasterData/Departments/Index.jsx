@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DepartmentModal from '@/Components/MasterData/DepartmentModal';
 import { Plus, Search, Edit, Trash2, Building2, Users, FileText } from 'lucide-react';
 
-export default function Index({ departments, filters }) {
+export default function Index({ departments = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedDept, setSelectedDept] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

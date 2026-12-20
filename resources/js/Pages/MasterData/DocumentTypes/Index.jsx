@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DocumentTypeModal from '@/Components/MasterData/DocumentTypeModal';
 import { Plus, Search, Edit, Trash2, Layers, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ documentTypes, filters }) {
+export default function Index({ documentTypes = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedType, setSelectedType] = useState(null);
     const [search, setSearch] = useState(filters.search || '');

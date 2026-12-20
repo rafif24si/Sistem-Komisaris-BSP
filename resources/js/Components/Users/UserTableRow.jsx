@@ -2,7 +2,7 @@ import ActionButtons from '@/Components/Common/ActionButtons';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { ShieldCheck } from 'lucide-react';
 
-export default function UserTableRow({ user, currentUser, roles = [], allRolesMap = {}, totalPermissions = 29, onEdit, onEditAccess, onDelete, onRestore }) {
+export default function UserTableRow({ user, currentUser, roles = [], allRolesMap = {}, totalPermissions = 30, onEdit, onEditAccess, onDelete, onRestore }) {
     const isTrashed = !!user.deleted_at;
     const roleObj = roles.find((r) => r.code === user.role);
     const roleName = roleObj?.name || allRolesMap[user.role] || (user.role === 'manager_spi' ? 'Manager' : user.role);

@@ -5,7 +5,7 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import RecipientMultiSelect from '@/Components/Dispositions/RecipientMultiSelect';
 import LetterSelectDropdown from '@/Components/Dispositions/LetterSelectDropdown';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import { getTodayLocalDate } from '@/Utils/dateHelper';
 import { X, Send } from 'lucide-react';
 
@@ -185,7 +185,7 @@ export default function DispositionModal({
                         removedIds={data.remove_attachment_ids}
                         onToggleRemoveExisting={toggleRemoveExisting}
                         helperText="Unggah scan lembar disposisi bertanda tangan atau bukti pendukung (PDF/DOC/XLS/JPG/PNG, maks. 10MB)."
-                        error={errors.attachments || errors['attachments.0']}
+                        error={getAttachmentError(errors, 'attachments')}
                     />
 
                     <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-100">

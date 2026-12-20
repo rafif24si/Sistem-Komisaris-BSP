@@ -55,7 +55,7 @@ export default function KpiUnitModal({ isOpen, onClose, kpiUnit = null }) {
                         <TextInput
                             id="ku_name"
                             value={data.name}
-                            placeholder="Contoh: Persen, Hari, Dokumen, Laporan"
+                            placeholder="Contoh: Dokumen, Kegiatan, Hari, Persen, Laporan"
                             className="mt-1 block w-full"
                             onChange={(e) => setData('name', e.target.value)}
                             required

@@ -1,4 +1,4 @@
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import AttachmentList from '@/Components/Common/AttachmentList';
 import { FileCheck2, Upload } from 'lucide-react';
 
@@ -55,7 +55,7 @@ export default function MinutesAttachmentPanel({
                         onToggleRemoveExisting={toggleRemoveExisting}
                         accept={EXTENDED_ACCEPT}
                         helperText="Mendukung PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, TXT, RTF, ODT/ODS/ODP, JPG/PNG/WEBP, dan ZIP (maks. 10MB per file)."
-                        error={errors?.minutes_attachments || errors?.['minutes_attachments.0'] || errors?.minutes_attachment}
+                        error={getAttachmentError(errors, 'minutes_attachments', 'minutes_attachment')}
                     />
 
                     {onQuickUploadSubmit && hasPendingChanges && (

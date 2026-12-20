@@ -28,7 +28,7 @@ class PermissionSeeder extends Seeder
             // 3. Surat Eksternal
             ['name' => 'read_letters_external', 'label' => 'Lihat Arsip Surat Eksternal', 'module' => 'letters_external'],
             ['name' => 'create_letters_external', 'label' => 'Buat Surat Eksternal', 'module' => 'letters_external'],
-            ['name' => 'update_letters_external', 'label' => 'Ubah / Update Follow-Up Surat', 'module' => 'letters_external'],
+            ['name' => 'update_letters_external', 'label' => 'Ubah Surat Eksternal', 'module' => 'letters_external'],
             ['name' => 'delete_letters_external', 'label' => 'Hapus Surat Eksternal', 'module' => 'letters_external'],
 
             // 4. Persetujuan Surat Keluar

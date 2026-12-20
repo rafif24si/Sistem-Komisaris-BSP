@@ -166,7 +166,7 @@ export default function UserModal({
 
                         <div>
                             <InputLabel htmlFor="name" value="Nama Lengkap" />
-                            <TextInput id="name" value={data.name} placeholder="Contoh: Rendra Pratama, S.E." className="mt-1 block w-full" onChange={(e) => setData('name', e.target.value)} required />
+                            <TextInput id="name" value={data.name} placeholder="Contoh: Nama Lengkap Pegawai" className="mt-1 block w-full" onChange={(e) => setData('name', e.target.value)} required />
                             <InputError message={errors.name} className="mt-1" />
                         </div>
 

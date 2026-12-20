@@ -16,7 +16,7 @@ export default function GuideBannerHeader({
                     Komisaris PT Bumi Siak Pusako
                 </p>
                 <h1 className="text-2xl font-extrabold text-gray-900 mt-1">
-                    E-Book Panduan Penggunaan Sistem Integrasi
+                    E-Book Panduan Penggunaan SIAK
                 </h1>
                 <p className="text-xs text-gray-600 mt-1">
                     Dokumentasi Operasional Modul, Alur Kerja, Kamus Istilah Form &amp; Output Sistem ({visibleCount} Bab)

@@ -6,7 +6,7 @@ import MasterTabNav from '@/Components/MasterData/MasterTabNav';
 import DispositionInstructionModal from '@/Components/MasterData/DispositionInstructionModal';
 import { Plus, Search, Edit, Trash2, CheckSquare, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function Index({ instructions, filters }) {
+export default function Index({ instructions = { data: [], links: [] }, filters = {} }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedInstruction, setSelectedInstruction] = useState(null);
     const [search, setSearch] = useState(filters.search || '');
@@ -33,7 +33,7 @@ export default function Index({ instructions, filters }) {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-bold text-gray-900 leading-tight">Master Instruksi Disposisi</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">Kelola pilihan instruksi pimpinan audit pada lembar disposisi PT Bumi Siak Pusako</p>
+                        <p className="text-xs text-gray-500 mt-0.5">Kelola pilihan instruksi pimpinan Komisaris pada lembar disposisi PT Bumi Siak Pusako</p>
                     </div>
                     <button
                         onClick={() => { setSelectedInstruction(null); setIsModalOpen(true); }}

@@ -104,7 +104,7 @@ export default function EmployeeModal({ isOpen, onClose, employee = null, depart
                         <TextInput
                             id="position"
                             value={data.position}
-                            placeholder="Contoh: Senior Auditor / Staff SCM / Manager"
+                            placeholder="Contoh: Komisaris / Komite Audit / TM Compliance / Manager"
                             className="mt-1 block w-full"
                             onChange={(e) => setData('position', e.target.value)}
                         />

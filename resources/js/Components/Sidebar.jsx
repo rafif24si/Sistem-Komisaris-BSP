@@ -36,7 +36,7 @@ export default function Sidebar({ isOpen, onClose }) {
             keywords: 'user akun hak akses rbac pjs',
         },
         {
-            name: 'Master Organisasi & SDM',
+            name: 'Master Departemen & Pegawai',
             href: route('departments.index'),
             icon: Building2,
             active: url.startsWith('/departments') || url.startsWith('/employees') || url.startsWith('/master-roles'),

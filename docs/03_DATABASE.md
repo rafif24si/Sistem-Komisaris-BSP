@@ -12,7 +12,7 @@
 - `id`: bigint unsigned, PK
 - `employee_id`: foreignId (`employees.id`), nullable (Relasi 1-ke-1 ke `employees` untuk sinkronisasi 2 arah profil, email, departemen, dan jabatan)
 - `department_id`: foreignId (`departments.id`), nullable
-- `name`: varchar(255) (Default Super Admin: `H. Heriyanto, S.H`)
+- `name`: varchar(255) (Default akun Super Admin: `Super Admin`; penandatangan formal PDF default via `User::resolveFormalSignerName()`: `H. Heriyanto, S.H`)
 - `email`: varchar(255), unique
 - `role`: varchar(50), default: 'auditor' *(Merujuk pada `master_roles.code`)*
 - `password`: varchar(255)
@@ -32,7 +32,8 @@
 - `version`: varchar(10), default: '01' (Auto-versioning: `01`, `02`, `03`)
 - `effective_date`: date (`date:Y-m-d`)
 - `expired_date`: date (`date:Y-m-d`), nullable (Otomatis retensi 3 tahun)
-- `control_status`: enum('TERKENDALI', 'TIDAK_TERKENDALI', 'KADALUARSA'), default: 'TERKENDALI' *(Ditampilkan di UI sebagai `Masih Layak Digunakan`, `Tidak Terkendali`, `Kadaluarsa`)*
+- `control_status`: varchar(50), default: 'TERKENDALI' *(Sinkron dengan `document_statuses.code`; ditampilkan di UI sebagai `Berlaku`, `Tidak Berlaku`, atau status kustom)*
+- `document_status_id`: foreignId (`document_statuses.id`), nullable
 - `confidentiality`: varchar(50), default: 'Biasa' *(Dinamis dari `document_classifications`: `Biasa`, `Rahasia`)*
 - `classification_id`: foreignId (`document_classifications.id`), nullable
 - `file_path`: varchar(255) *(Sinkron dengan berkas pertama pada `file_attachments`)*
@@ -162,14 +163,15 @@
 - `permissions`: `id`, `name` (unique), `label`, `module`, `timestamps`
 - `user_permissions`: `id`, `user_id` (`users.id`), `permission_id` (`permissions.id`), `timestamps`
 
-## 12. Tabel Data Master Lainnya (13 Tabel Master dalam 4 Grup Bertab)
-- **Grup 1 — Organisasi & SDM:**
+## 12. Tabel Data Master Lainnya (14 Tabel Master dalam 4 Grup Bertab)
+- **Grup 1 — Departemen & Pegawai:**
   - `departments` (lihat #1)
   - `employees`: `id`, `name`, `email` (unique), `department_id` (FK), `position`, `timestamps`, `softDeletes`
   - `master_roles`: `id`, `code` (unique), `name` (unique), `description`, `access_scope` (`internal` / `department_only`), `is_system`, `is_active`, `order_index`, `timestamps`, `softDeletes`
 - **Grup 2 — Persuratan & Dokumen:**
   - `letter_types` *(Gelombang 9)*: `id`, `code` (unique), `name` (unique), `description`, `is_active`, `timestamps`, `softDeletes`
   - `document_types`: `id`, `code` (unique), `name`, `is_active`, `timestamps`, `softDeletes`
+  - `document_statuses` *(Final Polish)*: `id`, `code` (unique), `name` (unique — seed awal: `Berlaku` [`TERKENDALI`], `Tidak Berlaku` [`KADALUARSA`]), `is_system`, `is_active`, `timestamps`, `softDeletes`
   - `document_classifications` *(Gelombang 9)*: `id`, `code` (unique), `name` (unique — seed awal: `Biasa`, `Rahasia`), `is_active`, `timestamps`, `softDeletes`
   - `disposition_instructions`: `id`, `name` (unique), `description`, `order_index`, `is_active`, `timestamps`, `softDeletes`
 - **Grup 3 — Rapat:**

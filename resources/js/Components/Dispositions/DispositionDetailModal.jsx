@@ -15,9 +15,14 @@ export default function DispositionDetailModal({ isOpen, onClose, disposition = 
     const readPerm = letter?.scope === 'external' ? 'read_letters_external' : 'read_letters_internal';
     const hasLetterRead = authUser?.role === 'super_admin' || perms.includes(readPerm);
     const isDeptScoped = Boolean(authUser?.is_department_scoped && !authUser?.is_pjs_active);
+    const userDeptId = authUser?.department_id != null ? Number(authUser.department_id) : null;
+    const matchesTargetDept = userDeptId !== null && (
+        Number(letter?.recipient_department_id) === userDeptId
+        || Number(letter?.sender_department_id) === userDeptId
+        || (Array.isArray(letter?.target_departments) && letter.target_departments.some((d) => Number(d.id) === userDeptId))
+    );
     const isVisibleDeptLetter = !isDeptScoped || (
-        (Number(letter?.recipient_department_id) === Number(authUser?.department_id) ||
-            Number(letter?.sender_department_id) === Number(authUser?.department_id)) &&
+        matchesTargetDept &&
         (['incoming', 'cc'].includes(letter?.direction) || letter?.approval_status === 'approved')
     );
     const canDownloadLetter = Boolean(hasLetterRead && isVisibleDeptLetter);
@@ -44,8 +49,8 @@ export default function DispositionDetailModal({ isOpen, onClose, disposition = 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 bg-slate-50/90 rounded-xl border border-slate-200">
                         <div className="space-y-1">
                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Cakupan Surat</span>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${letter?.scope === 'internal' ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'}`}>
-                                {letter?.scope === 'internal' ? 'Internal Komisaris' : 'Surat Eksternal'}
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${letter?.scope === 'internal' ? 'bg-emerald-100 text-emerald-800' : (letter?.scope ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-600')}`}>
+                                {letter?.scope === 'internal' ? 'Internal Komisaris' : (letter?.scope ? 'Surat Eksternal' : '-')}
                             </span>
                         </div>
                         <div className="space-y-1">

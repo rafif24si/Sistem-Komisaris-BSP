@@ -71,7 +71,7 @@ export default function KpiCategoryModal({ isOpen, onClose, kpiCategory = null }
                         <TextInput
                             id="name"
                             value={data.name}
-                            placeholder="Contoh: Operasional Audit, Kepatuhan & Tata Kelola"
+                            placeholder="Contoh: Pengawasan Komisaris, Kepatuhan & Tata Kelola"
                             className="mt-1 block w-full"
                             onChange={(e) => setData('name', e.target.value)}
                             required

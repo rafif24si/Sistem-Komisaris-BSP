@@ -139,6 +139,7 @@ class ActivityLog extends Model
             'UPDATE_DOCUMENT_STATUS' => 'Memperbarui Status Kelayakan Dokumen',
             'DELETE_DOCUMENT_STATUS' => 'Menghapus Status Kelayakan Dokumen',
             'DOWNLOAD_ATTACHMENT' => 'Mengunduh Berkas Lampiran',
+            'PREVIEW_ATTACHMENT' => 'Mempratinjau Berkas Lampiran',
             'DELETE_ATTACHMENT' => 'Menghapus Berkas Lampiran',
             'LOGIN' => 'Masuk ke Sistem (Login)',
             'LOGOUT' => 'Keluar dari Sistem (Logout)',

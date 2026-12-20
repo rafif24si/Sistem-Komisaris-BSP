@@ -3,7 +3,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
-import MultiFileUpload from '@/Components/Common/MultiFileUpload';
+import MultiFileUpload, { getAttachmentError } from '@/Components/Common/MultiFileUpload';
 import AttachmentList from '@/Components/Common/AttachmentList';
 import {
     calculateKpiPercentage,
@@ -158,7 +158,7 @@ export default function KpiProgressModal({ isOpen, onClose, kpi = null, kpiUnits
                         existingAttachments={kpi.attachments || []}
                         removedIds={data.remove_attachment_ids}
                         onToggleRemoveExisting={toggleRemoveExisting}
-                        error={errors.attachments || errors['attachments.0'] || errors.evidence}
+                        error={getAttachmentError(errors, 'attachments', 'evidence')}
                     />
 
                     {(kpi.attachments?.length > 0 || kpi.evidence_path) && (

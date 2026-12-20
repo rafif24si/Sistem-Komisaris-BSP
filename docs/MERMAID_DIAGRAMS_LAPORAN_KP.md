@@ -1,7 +1,7 @@
 # Diagram Mermaid AI — Laporan Kerja Praktik
 ## SIAK (Sistem Informasi Administrasi Komisaris) PT Bumi Siak Pusako
 
-Dokumen ini berisi seluruh kode **Mermaid** siap *copy-paste* ke **Mermaid AI (Mermaid Chart)** maupun `mermaid.live`, disusun berdasarkan kode aktual repositori (**47 migrasi**, **27 tabel aplikasi** di `docs/03_DATABASE.md`, **24 model Eloquent**, `routes/web.php`, dan `routes/auth.php`).
+Dokumen ini berisi seluruh kode **Mermaid** siap *copy-paste* ke **Mermaid AI (Mermaid Chart)** maupun `mermaid.live`, disusun berdasarkan kode aktual repositori (**55 migrasi**, **28 tabel aplikasi** di `docs/03_DATABASE.md`, **25 model Eloquent**, `routes/web.php`, dan `routes/auth.php`).
 
 ---
 
@@ -35,7 +35,7 @@ flowchart LR
         UC3(["Mengelola Profil & Kata Sandi"])
         UC4(["Melihat Dashboard Analitik"])
         UC5(["Melihat & Mengunduh Dokumen SOP"])
-        UC6(["Melihat Surat & Mengisi Tindak Lanjut"])
+        UC6(["Melihat Arsip Surat Internal & Eksternal"])
         UC7(["Melihat & Melaporkan Progres Disposisi"])
         UC8(["Melihat Jadwal Rapat & Konfirmasi RSVP"])
         UC9(["Membaca & Mengunduh E-Notulen"])
@@ -61,7 +61,7 @@ flowchart LR
         UC18(["Mengelola Dokumen Master SOP"])
         UC18a(["Auto-Versioning & Arsip Kedaluwarsa"])
         UC19(["Mengelola Pengguna, Hak Akses (RBAC) & PJS Satu Pintu"])
-        UC20(["Mengelola 4 Grup Data Master (13 Tabel)"])
+        UC20(["Mengelola 4 Grup Data Master (14 Tabel)"])
         UC22(["Memantau Log Aktivitas (Audit Trail)"])
 
         %% --- Use Case Akses Publik RSVP ---

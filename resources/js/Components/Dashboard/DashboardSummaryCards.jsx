@@ -40,7 +40,7 @@ export default function DashboardSummaryCards({ stats = {} }) {
         {
             title: 'Dokumen Master SOP',
             value: stats.controlled_documents ?? 0,
-            subtitle: 'SOP & Pedoman Layak Digunakan',
+            subtitle: 'SOP & Pedoman Berlaku',
             icon: FileText,
             iconBg: 'bg-teal-700 text-white',
         },
